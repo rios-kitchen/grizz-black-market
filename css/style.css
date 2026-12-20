@@ -278,7 +278,7 @@ a { color: var(--lime); }
 .dc { display: inline-flex; align-items: center; gap: 2px; background: var(--fc, var(--yellow)); color: var(--line); border: 2px solid var(--line); border-radius: 999px; padding: 0 6px 0 0; }
 .dc b { font-family: var(--num); font-weight: 400; font-size: 15px; }
 .dc i { font-style: normal; font-size: 12px; font-family: var(--num); background: var(--line); color: #fff; border-radius: 999px; padding: 0 5px; margin-left: 2px; }
-.market .report { top: auto; bottom: 18px; font-size: 19px; line-height: 1.4; min-width: 60%; max-width: 94%; pointer-events: none; opacity: .96; } /* 叠在渔网和头目上，不挡传送带；3 秒后消失 */
+.market .report { top: auto; bottom: 18px; font-size: 19px; line-height: 1.4; min-width: 60%; max-width: 94%; pointer-events: none; opacity: .96; } /* 叠在渔网和头目上，不挡传送带；5 秒后消失 */
 .market .report .old { opacity: .6; font-size: 16px; }
 .market .report .new { font-size: 22px; }
 
@@ -393,3 +393,11 @@ a { color: var(--lime); }
 .s-tot { display: block; font-size: 13px; color: var(--muted); }
 .s-tot b { font-family: var(--num); font-weight: 400; color: var(--ink, inherit); }
 .w-wave { display: block; font-size: 12px; color: var(--muted); }
+
+/* 记分板：鱼排成一行，人多时也能看到下面的行动记录 */
+.s-disc { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; flex-wrap: nowrap; }
+.s-disc .dc { justify-content: space-between; min-width: 0; padding: 0 3px 0 0; gap: 1px; }
+.s-disc .dc b { font-size: 14px; }
+.s-disc .dc i { font-size: 11px; padding: 0 3px; margin-left: 0; }
+.s-head .s-pts { font-size: 30px; }
+.quit-btn { padding: 6px 12px; font-size: 15px; white-space: nowrap; flex: 0 0 auto; }

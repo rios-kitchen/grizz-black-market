@@ -6,7 +6,7 @@
 <title>熊先生黑市 · 主屏幕</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik+Mono+One&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=59">
+<link rel="stylesheet" href="css/style.css?v=62">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -22,6 +22,7 @@
       <div class="stat eggs"><small>目标</small><b id="sGoal">16 分</b></div>
       <div class="stat"><small>鱼袋</small><b id="sBag">-</b></div>
       <div class="stat"><small>房间码</small><b id="sCode">----</b></div>
+      <button class="ghost quit-btn" id="btnQuit">结束本局</button>
       <div class="turn-now" id="sTurn"></div>
     </div>
     <div id="belt"></div>
@@ -34,10 +35,6 @@
   </div>
   <div class="side">
     <div class="card"><h3>打工仔</h3><p class="muted tip">彩色数字＝手里的鱼，黑色 +N＝装备抵扣（永久少付几条）</p><div class="plist" id="plist"></div></div>
-    <div class="card row">
-      <button class="ghost" id="btnJoinSelf">我也要玩</button>
-      <button class="ghost" id="btnQuit">结束本局</button>
-    </div>
     <div class="card logbox" id="log"></div>
   </div>
 </div>
@@ -73,11 +70,11 @@
 
 <div class="overlay hidden" id="ovEnd"><div class="card" id="ovEndBody"></div></div>
 
-<script src="assets/skin.js?v=59"></script>
-<script src="assets/weapons.js?v=59"></script>
-<script src="js/game.js?v=59"></script>
-<script src="js/net.js?v=59"></script>
-<script src="js/render.js?v=59"></script>
-<script src="js/host.js?v=59"></script>
+<script src="assets/skin.js?v=62"></script>
+<script src="assets/weapons.js?v=62"></script>
+<script src="js/game.js?v=62"></script>
+<script src="js/net.js?v=62"></script>
+<script src="js/render.js?v=62"></script>
+<script src="js/host.js?v=62"></script>
 </body>
 </html>

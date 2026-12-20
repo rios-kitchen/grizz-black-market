@@ -158,7 +158,8 @@
     for (let i = 0; i < k; i++) { if (!s.bag.length) break; out.push(s.bag.pop()); }
     return out;
   }
-  function addLog(s, text, big) { s.log.push({ text, big: !!big }); if (s.log.length > 80) s.log.shift(); s.lastLog = text; }
+  // 日志最多留 80 条；logCount 只增不减，界面靠它判断有没有新动作（条数满了以后不会再变多）
+  function addLog(s, text, big) { s.log.push({ text, big: !!big }); if (s.log.length > 80) s.log.shift(); s.lastLog = text; s.logCount = (s.logCount || 0) + 1; }
   const cur = (s) => s.players[s.turn];
   const firstMove = (s) => s.round === 1 && s.turn === s.start; // 先手的第一轮：不能预留，只能捞网
   const byId = (s, id) => s.players.find(p => p.id === id);

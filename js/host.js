@@ -13,7 +13,7 @@
   const clients = new Map(); // connId -> { cid, name }
   const BOT_NAMES = ['小姬', '一号', '二号', '三号', '曼曼', '鬼福'];
   const BOT_DELAY = 2600; // 电脑玩家想一会儿再动，大家来得及看清上一步
-  const REPORT_MS = 3000; // 动态提示框停留时间
+  const REPORT_MS = 5000; // 动态提示框停留时间
 
   // ---------- 联网 ----------
   const net = Net.host({
@@ -84,7 +84,7 @@
   }
   $('btnQuit').onclick = () => { if (confirm('结束本局，回到大厅？')) { freshGame(); update(); } };
   const joinSelf = () => window.open(joinUrl(), '_blank');
-  $('btnJoinSelf').onclick = joinSelf; $('btnJoinSelf2').onclick = joinSelf;
+  $('btnJoinSelf2').onclick = joinSelf; // 对局中加入只能当观众，所以只在大厅里放「我也要玩」
 
   // ---------- 渲染 ----------
   function joinUrl() {
@@ -120,13 +120,13 @@
   }
   function scoreRow(p, v) {
     const turn = v.turn === p.id;
-    const disc = G.FISH.map(f => `<span class="dc" style="--fc:${G.FISH_COLOR[f]}" title="${esc(G.FISH_NAME[f])}：手里 ${p.fish[f]} 条，装备抵扣 ${p.disc[f]}">${B.fish(f, 32)}<b>${p.fish[f]}</b>${p.disc[f] ? `<i>+${p.disc[f]}</i>` : ''}</span>`).join('');
+    const disc = G.FISH.map(f => `<span class="dc" style="--fc:${G.FISH_COLOR[f]}" title="${esc(G.FISH_NAME[f])}：手里 ${p.fish[f]} 条，装备抵扣 ${p.disc[f]}">${B.fish(f, 24)}<b>${p.fish[f]}</b>${p.disc[f] ? `<i>+${p.disc[f]}</i>` : ''}</span>`).join('');
     return `<div class="srow${turn ? ' now' : ''}">
-      <div class="s-head">${B.avatar(p.kind, p.color, 38, p.name)}<span class="nm">${esc(p.name)}${p.bot ? ' <small>电脑</small>' : online(p.id) ? '' : ' <small>掉线</small>'}<span class="s-tot">累计 <b>${p.total}</b></span></span><span class="s-pts pts-num" data-n="${p.pts}">${p.pts}</span></div>
-      <div class="s-disc">${disc}<span class="dc egg">${B.fish('egg', 32)}<b>${p.fish.egg}</b></span>${p.cooler.length ? `<span class="tag wait">后备箱 ${p.cooler.length}</span>` : ''}</div>
+      <div class="s-head">${B.avatar(p.kind, p.color, 38, p.name)}<span class="nm">${esc(p.name)}${p.bot ? ' <small>电脑</small>' : online(p.id) ? '' : ' <small>掉线</small>'}<span class="s-tot">累计 <b>${p.total}</b>${p.cooler.length ? ` · 后备箱 ${p.cooler.length}` : ''}</span></span><span class="s-pts pts-num" data-n="${p.pts}">${p.pts}</span></div>
+      <div class="s-disc">${disc}<span class="dc egg">${B.fish('egg', 24)}<b>${p.fish.egg}</b></span></div>
     </div>`;
   }
-  // 动态提示框：显示最近 3 条，最新的一条高亮，停留 8 秒
+  // 动态提示框：显示最近 3 条，最新的一条高亮，停留 5 秒
   function showReport() {
     const recent = state.log.slice(-3).map(l => l.text);
     if (!recent.length) return;
@@ -154,9 +154,9 @@
     $('plist').innerHTML = v.players.map(p => scoreRow(p, v)).join('');
     $('log').innerHTML = v.log.slice().reverse().map(l => `<div class="${l.big ? 'big' : ''}">${esc(l.text)}</div>`).join('');
     // 新日志弹出来
-    const all = state.log.map(l => l.text);
-    if (all.length > lastLogLen || state.phase !== 'play') showReport();
-    lastLogLen = all.length;
+    const n = state.logCount || 0;
+    if (n !== lastLogLen || state.phase !== 'play') showReport();
+    lastLogLen = n;
     if (state.phase === 'end') renderEnd(v);
     if (state.phase === 'waveEnd') renderWaveEnd(v);
     fitStage();
