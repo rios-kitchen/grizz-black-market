@@ -6,7 +6,7 @@
 <title>墨潮夜班 · 主屏幕</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -45,7 +45,7 @@
 
 <div class="overlay" id="ovLobby">
   <div class="card">
-    <div class="logo">墨潮夜班<small>NIGHT SHIFT · 合作打工桌游</small></div>
+    <div class="logo" data-title>墨潮夜班<small id="subT">NIGHT SHIFT · 合作打工桌游</small></div>
     <div class="lobby">
       <div>
         <span class="sticker">房间码</span>
@@ -63,7 +63,7 @@
         <div class="row">思考时间
           <select id="optTimer"><option value="30">30 秒</option><option value="45" selected>45 秒</option><option value="60">60 秒</option><option value="90">90 秒</option></select>
           每波回合
-          <select id="optRounds"><option>6</option><option selected>8</option><option>10</option></select>
+          <select id="optRounds"><option>6</option><option>8</option><option selected>10</option><option>12</option></select>
         </div>
         <div class="row" style="margin-top:14px">
           <button class="primary" id="btnStart" disabled>开始上夜班</button>
@@ -77,9 +77,10 @@
 <div class="overlay hidden" id="ovWave"><div class="card center" id="ovWaveBody"></div></div>
 <div class="overlay hidden" id="ovNight"><div class="card" id="ovNightBody"></div></div>
 
-<script src="js/game.js?v=4"></script>
-<script src="js/net.js?v=4"></script>
-<script src="js/render.js?v=4"></script>
-<script src="js/host.js?v=4"></script>
+<script src="assets/skin.js?v=5"></script>
+<script src="js/game.js?v=5"></script>
+<script src="js/net.js?v=5"></script>
+<script src="js/render.js?v=5"></script>
+<script src="js/host.js?v=5"></script>
 </body>
 </html>

@@ -8,6 +8,9 @@
   let cid = store.get('grizz-cid', true);
   if (!cid) { cid = 'c' + Math.random().toString(36).slice(2, 10); store.set('grizz-cid', cid, true); }
 
+  const T = G.TEXT;
+  document.title = T.title + ' · 手柄';
+  document.querySelectorAll('[data-title]').forEach(e => { e.firstChild.textContent = T.title; });
   let conn = null, view = null, me = null, leftAt = 0, paused = false, stamp = '';
   let sel = { move: null, action: null, target: null, mode: 'move' }, submitted = false;
 
@@ -93,13 +96,13 @@
     if (!view) return;
     const p = myself();
     if (view.phase === 'lobby') {
-      root.innerHTML = `<div class="card center"><div class="logo" style="font-size:34px">墨潮夜班</div><p><span class="sticker">已加入</span></p><p>等主机开始夜班……</p><div class="plist">${view.players.map(q => `<div class="prow"><span class="dot" style="--c:${q.color}"><span>${esc(q.name[0])}</span></span><span class="nm">${esc(q.name)}${q.id === me ? '（你）' : ''}</span><span></span></div>`).join('')}</div></div>`;
+      root.innerHTML = `<div class="card center"><div class="logo" style="font-size:34px">${esc(T.title)}</div><p><span class="sticker">已加入</span></p><p>等主机开始夜班……</p><div class="plist">${view.players.map(q => `<div class="prow"><span class="dot" style="--c:${q.color}"><span>${esc(q.name[0])}</span></span><span class="nm">${esc(q.name)}${q.id === me ? '（你）' : ''}</span><span></span></div>`).join('')}</div></div>`;
       return;
     }
     if (view.phase === 'nightEnd' && view.result) {
       const sl = view.result.slips.find(s => s.id === me);
       root.innerHTML = `<div class="card center"><div class="banner${view.result.ok ? '' : ' bad'}" style="font-size:34px">${view.result.ok ? '夜班完成！' : '夜班失败'}</div><p>${esc(view.result.rank)}</p></div>` +
-        (sl ? `<div class="slip"><h3>墨潮打工社 · 工资单<br>${esc(sl.name)}</h3>${sl.lines.map(l => `<div class="r"><span>${esc(l[0])}</span><span class="${l[1] < 0 ? 'neg' : ''}">${l[1] > 0 ? '+' : ''}${l[1]}</span></div>`).join('')}<div class="r total"><span>实发</span><span>${sl.total} 墨潮币</span></div></div>` : '') +
+        (sl ? `<div class="slip"><h3>${esc(T.company)} · 工资单<br>${esc(sl.name)}</h3>${sl.lines.map(l => `<div class="r"><span>${esc(l[0])}</span><span class="${l[1] < 0 ? 'neg' : ''}">${l[1] > 0 ? '+' : ''}${l[1]}</span></div>`).join('')}<div class="r total"><span>实发</span><span>${sl.total} ${esc(T.currency)}</span></div></div>` : '') +
         '<p class="muted center">看主屏幕，等主机开下一晚</p>';
       return;
     }
@@ -108,14 +111,14 @@
       return;
     }
     // planning
-    const hdr = `<div class="hdr"><div><span class="t">第${view.kingWave ? '隐藏' : view.wave}波 · ${view.round}/${view.roundsPerWave}回合</span><br><small class="muted">${esc(view.eventName)} · ${view.kingWave ? '打倒潮王' : `${B.icon('egg', 16)} ${view.delivered}/${view.quota}`} · ${conn && conn.mode === 'relay' ? '中转·' + conn.relayName : '直连'}</small></div><div class="timer-big" id="pTimer">--</div></div>`;
+    const hdr = `<div class="hdr"><div><span class="t">第${view.kingWave ? '隐藏' : view.wave}波 · ${view.round}/${view.roundsPerWave}回合</span><br><small class="muted">${esc(view.eventName)} · ${view.kingWave ? ('打倒' + esc(G.ENEMY.king.name)) : `${B.icon('egg', 16)} ${view.delivered}/${view.quota}`} · ${conn && conn.mode === 'relay' ? '中转·' + conn.relayName : '直连'}</small></div><div class="timer-big" id="pTimer">--</div></div>`;
     if (!p) {
       root.innerHTML = hdr + '<div class="card">本局已经开始了，你现在是观众。下一晚开局前再加入。</div><div class="board-wrap"><div class="board" id="pboard"></div></div>';
       fitAndRender(null);
       return;
     }
-    const wcard = `<div class="card wcard${p.weapon.bear ? ' special' : ''}"><div>${B.weaponIcon(p.weapon.cls, p.weapon.bear, 64)}</div><div><span class="wn">${esc(p.weaponName)}</span>${p.weapon.bear ? ' <span class="sticker" style="font-size:13px">社长特供</span>' : ''}<br><small class="muted">${esc(p.weaponDesc)}</small>
-      <div class="chips">${p.downed ? '<span class="chip warn">倒地中</span>' : ''}${p.carrying ? `<span class="chip ok">${B.icon('egg', 14)} 拿着金蛋</span>` : ''}${p.weapon.bear ? '<span class="chip">无炸弹 · 倒地扣蛋</span>' : (p.subUsed ? '<span class="chip">炸弹已用</span>' : '<span class="chip ok">炸弹可用</span>')}<span class="chip">大招 ×${p.specialsLeft}</span>${p.charged ? '<span class="chip ok">已蓄力</span>' : ''}${p.glow ? '<span class="chip warn">萤火虫在追你！</span>' : ''}</div></div></div>`;
+    const wcard = `<div class="card wcard${p.weapon.bear ? ' special' : ''}"><div>${B.weaponIcon(p.weapon.cls, p.weapon.bear, 64)}</div><div><span class="wn">${esc(p.weaponName)}</span>${p.weapon.bear ? ' <span class="sticker" style="font-size:13px">${esc(T.special)}</span>' : ''}<br><small class="muted">${esc(p.weaponDesc)}</small>
+      <div class="chips">${p.downed ? '<span class="chip warn">倒地中</span>' : `<span class="chip${p.hp === 1 ? ' warn' : ''}">血量 ${p.hp}/2</span>`}${p.carrying ? `<span class="chip ok">${B.icon('egg', 14)} 拿着金蛋</span>` : ''}${p.weapon.bear ? '<span class="chip">无炸弹 · 倒地扣蛋</span>' : (p.subUsed ? '<span class="chip">炸弹已用</span>' : '<span class="chip ok">炸弹可用</span>')}<span class="chip">大招 ×${p.specialsLeft}</span>${p.charged ? '<span class="chip ok">已蓄力</span>' : ''}${p.glow ? '<span class="chip warn">萤火虫在追你！</span>' : ''}</div></div></div>`;
     let step;
     if (submitted) step = '已提交，等其他人。想改就直接重新选。';
     else if (p.downed) step = '你倒下了！喊队友来救你（他要贴着你才能救）。可以漂 1 格。';

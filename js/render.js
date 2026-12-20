@@ -74,7 +74,13 @@
     <pattern id="waves" width="28" height="16" patternUnits="userSpaceOnUse"><rect width="28" height="16" fill="#0b3550"/><path d="M0,10 Q7,4 14,10 T28,10" stroke="#1a5a7e" stroke-width="3" fill="none"/></pattern>
     <radialGradient id="land" cx=".35" cy=".3"><stop offset="0" stop-color="#3a2d5c"/><stop offset="1" stop-color="#271c42"/></radialGradient>
   </defs>`;
-  const use = (id, x, y, size, extra) => `<use href="#s-${id}" x="${(x - size / 2).toFixed(1)}" y="${(y - size / 2).toFixed(1)}" width="${size}" height="${size}" ${extra || ''}/>`;
+  const IMG = ((root.SKIN || {}).images) || {};
+  const imgFor = (id) => (typeof IMG[id] === 'string' && IMG[id]) ? IMG[id] : '';
+  const use = (id, x, y, size, extra) => {
+    const src = imgFor(id);
+    if (src) return `<image href="${esc(src)}" class="stk" x="${(x - size / 2).toFixed(1)}" y="${(y - size / 2).toFixed(1)}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet"/>`;
+    return `<use href="#s-${id}" x="${(x - size / 2).toFixed(1)}" y="${(y - size / 2).toFixed(1)}" width="${size}" height="${size}" ${extra || ''}/>`;
+  };
 
   // ---------- 武器图标 ----------
   const WICON = {
@@ -92,9 +98,12 @@
   };
   function weaponIcon(cls, special, size) {
     size = size || 56;
+    const w = IMG.weapons || {}, sw = IMG.specialWeapons || {};
+    const src = (special && sw[cls]) || w[cls];
+    if (src) return `<span class="wimg${special ? ' special' : ''}" style="width:${size}px;height:${size}px"><img src="${esc(src)}" alt=""></span>`;
     return `<svg class="wicon${special ? ' special' : ''}" viewBox="-50 -50 100 100" width="${size}" height="${size}"><polygon points="${hexPts(46)}" class="wbg"/><g class="wfg" fill="currentColor" transform="scale(.8)">${WICON[cls] || ''}</g></svg>`;
   }
-  function icon(id, size) { return `<svg class="sicon" viewBox="-50 -50 100 100" width="${size || 22}" height="${size || 22}" overflow="visible">${SYMBOLS[id]}</svg>`; }
+  function icon(id, size) { if (imgFor(id)) return `<img class="sicon stk-img" src="${esc(imgFor(id))}" width="${size || 22}" height="${size || 22}" alt="">`; return `<svg class="sicon" viewBox="-50 -50 100 100" width="${size || 22}" height="${size || 22}" overflow="visible">${SYMBOLS[id]}</svg>`; }
 
   // ---------- 棋盘 ----------
   function render(el, v, opts) {
@@ -163,6 +172,7 @@
         let g = `<g transform="translate(${X.toFixed(1)},${Y.toFixed(1)}) scale(${sc})" style="--pc:${p.color}" class="pl${p.id === opts.meId ? ' me' : ''}${p.glow ? ' glow' : ''}">`;
         if (p.downed) g += `<g transform="scale(.6)">${SYMBOLS.ring}</g>`;
         else g += `<path d="M0,-34 C14,-16 26,-4 26,10 A26,26 0 0 1 -26,10 C-26,-4 -14,-16 0,-34Z" class="drop"/><text y="19" class="ini">${esc(p.name.slice(0, 1))}</text>`;
+        if (!p.downed) g += `<circle cx="-8" cy="40" r="5" class="pip${p.hp >= 1 ? ' on' : ''}"/><circle cx="8" cy="40" r="5" class="pip${p.hp >= 2 ? ' on' : ''}"/>`;
         if (p.carrying) g += `<use href="#s-egg" x="10" y="2" width="22" height="22"/>`;
         if (p.weapon.bear) g += `<use href="#s-star" x="-30" y="-34" width="20" height="20"/>`;
         top += g + '</g>';

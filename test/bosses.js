@@ -49,12 +49,18 @@ console.log('六边形距离 ok');
 { const s = setup(1); s.players[0].carrying = true; place(s.players[0], [10, 4]); order(s, s.players[0], 'throw', [12, 4]); G.resolveRound(s);
   assert.equal(s.delivered, 1); console.log('投蛋 ok'); }
 // 8 特供武器倒地扣蛋
-{ const s = setup(1); s.players[0].weapon = { cls: 'blaster', bear: true }; s.delivered = 2; place(s.players[0], [10, 2]);
+{ const s = setup(1); s.players[0].weapon = { cls: 'blaster', bear: true }; s.players[0].hp = 1; s.delivered = 2; place(s.players[0], [10, 2]);
   const f = G.step(10, 2, 3); s.enemies.push({ id: 98, type: 'small', x: f[0], y: f[1], hp: 1, maxHp: 1 });
   G.submitOrder(s, 'p0', { move: [10, 2], action: { id: 'none' } }); G.resolveRound(s); assert.equal(s.delivered, 1); console.log('特供武器扣蛋 ok'); }
 // 9 直线攻击沿六边形方向
 { const s = setup(1, 'charger'); place(s.players[0], [10, 4]); const t = G.step(10, 4, 2, 3); s.enemies.push({ id: 97, type: 'medium', x: t[0], y: t[1], hp: 2, maxHp: 2 });
   order(s, s.players[0], 'a1', t); G.resolveRound(s); assert(!s.enemies.find(e => e.id === 97), 'line kill'); console.log('直线 ok'); }
+// 9b 2 点血：第一下只受伤，回蛋篮旁边补满
+{ const s = setup(1); place(s.players[0], [10, 2]); const f = G.step(10, 2, 3); s.enemies.push({ id: 96, type: 'small', x: f[0], y: f[1], hp: 1, maxHp: 1 });
+  G.submitOrder(s, 'p0', { move: [10, 2], action: { id: 'none' } }); G.resolveRound(s);
+  assert(!s.players[0].downed && s.players[0].hp === 1, 'first hit only hurts');
+  s.enemies = []; place(s.players[0], [11, 4]); G.submitOrder(s, 'p0', { move: [11, 4], action: { id: 'none' } }); G.resolveRound(s);
+  assert.equal(s.players[0].hp, 2, 'heal at basket'); console.log('血量 ok'); }
 // 10 难度随人数变化
 for (const n of [1, 2, 4, 8, 12]) { const sc = G.scaling(n, 1); console.log(`  ${n}人：配额${sc.quota} 头目${sc.bosses} 同时最多${sc.bossCap} 小鲑鱼/回合${sc.small}`); }
 console.log('all ok');

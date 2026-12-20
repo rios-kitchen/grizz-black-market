@@ -3,6 +3,10 @@
   'use strict';
   const G = Grizz, B = Board, $ = (id) => document.getElementById(id);
   const esc = B.esc;
+  const T = G.TEXT;
+  document.title = T.title + ' · 主屏幕';
+  document.querySelectorAll('[data-title]').forEach(e => { e.firstChild.textContent = T.title; });
+  if ($('subT')) $('subT').textContent = T.subtitle;
   let state = G.createGame();
   let code = null, net = null, netStatus = null;
   const clients = new Map(); // connId -> { cid, name }
@@ -119,10 +123,11 @@
     const ic = (v) => v === 'ok' ? '通' : v === '连接中' ? '…' : '×';
     el.textContent = '线路：直连 ' + ic(netStatus.direct) + '　中转 ' + Object.entries(netStatus.relays).map(([k, v]) => k + ' ' + ic(v)).join('　');
   }
-  const LEGEND = [['small', '小鱼兵'], ['medium', '中鱼兵'], ['big', '大鱼兵：打相邻所有人'], ['steelhead', '引信鱼：举起炸弹时同回合打 3 点引爆'],
-    ['scrapper', '盾壳鱼：白色弧线是正面，打侧面背后'], ['eelTail', '长链鳗：只能打尾巴靶心'], ['mawsMark', '地鲨：在红圈上扔炸弹'],
-    ['flyfish', '导弹鱼：用炸弹炸掉红色导弹舱'], ['basket', '蛋篮：投蛋射程 3']];
-  $('legend').innerHTML = LEGEND.map(([id, t]) => `<span>${B.icon(id, 22)}${esc(t)}</span>`).join('') + '<span><b style="color:var(--mag)">!</b>＝下回合会攻击贴着它的人</span>';
+  const N = (k) => G.ENEMY[k].name;
+  const LEGEND = [['small', N('small')], ['medium', N('medium')], ['big', N('big') + '：打相邻所有人'], ['steelhead', N('steelhead') + '：举起炸弹时同回合打 3 点引爆'],
+    ['scrapper', N('scrapper') + '：白色弧线是正面，打侧面背后'], ['eelTail', N('eel') + '：只能打尾巴靶心'], ['mawsMark', N('maws') + '：在红圈上扔炸弹'],
+    ['flyfish', N('flyfish') + '：用炸弹炸掉红色导弹舱'], ['basket', '蛋篮：投蛋射程 3']];
+  $('legend').innerHTML = LEGEND.map(([id, t]) => `<span>${B.icon(id, 22)}${esc(t)}</span>`).join('') + '<span><b style="color:var(--mag)">!</b>＝下回合会攻击贴着它的人</span><span><b style="color:var(--mag)">●●</b>＝血量，回蛋篮旁边补满</span>';
 
   let qrFor = null;
   function prow(p, right) {
@@ -138,7 +143,7 @@
     $('lCount').textContent = state.players.length;
     $('lPlayers').innerHTML = state.players.map(p => prow(p, { tag: online(p.id) ? '<span class="tag">在线</span>' : '<span class="tag wait">掉线</span>' })).join('') || '<div class="muted">等人加入……</div>';
     const sc = G.scaling(state.players.length || 1, 1);
-    $('lScale').innerHTML = `<div><b>${sc.quota}</b><small>首波配额</small></div><div><b>${sc.bosses}</b><small>头目/波</small></div><div><b>${sc.bossCap}</b><small>同时头目</small></div><div><b>${sc.small}</b><small>鱼兵/回合</small></div>`;
+    $('lScale').innerHTML = `<div><b>${sc.quota}</b><small>首波配额</small></div><div><b>${sc.bosses}</b><small>头目/波</small></div><div><b>${sc.bossCap}</b><small>同时头目</small></div><div><b>${sc.small}</b><small>${esc(T.mob)}/回合</small></div>`;
     $('btnStart').disabled = state.players.length < 1;
     renderNet();
   }
@@ -151,9 +156,9 @@
     $('btnPause').textContent = paused ? '继续' : '暂停';
   }
   function slipHtml(sl) {
-    return `<div class="slip"><h3>墨潮打工社 · 工资单<br>${esc(sl.name)}</h3>` +
+    return `<div class="slip"><h3>${esc(T.company)} · 工资单<br>${esc(sl.name)}</h3>` +
       sl.lines.map(l => `<div class="r"><span>${esc(l[0])}</span><span class="${l[1] < 0 ? 'neg' : ''}">${l[1] > 0 ? '+' : ''}${l[1]}</span></div>`).join('') +
-      `<div class="r total"><span>实发</span><span>${sl.total} 墨潮币</span></div></div>`;
+      `<div class="r total"><span>实发</span><span>${sl.total} ${esc(T.currency)}</span></div></div>`;
   }
   function renderAll() {
     $('sCode').textContent = code || '----';
@@ -164,11 +169,11 @@
     const v = G.viewFor(state, null);
     $('sWave').textContent = state.kingWave ? 'EX' : `${v.wave}/${v.maxWaves}`;
     $('sRound').textContent = `${v.round}/${v.roundsPerWave}`;
-    $('sEggs').innerHTML = v.kingWave ? '<span style="font-family:var(--title)">打倒潮王</span>' : `${B.icon('egg', 26)} ${v.delivered}/${v.quota}`;
+    $('sEggs').innerHTML = v.kingWave ? `<span style="font-family:var(--title)">打倒${esc(N('king'))}</span>` : `${B.icon('egg', 26)} ${v.delivered}/${v.quota}`;
     $('sEvent').textContent = v.eventName;
     B.render($('board'), v, {});
     $('plist').innerHTML = v.players.map(p => {
-      const tag = p.downed ? '<span class="tag down">倒地</span>' : p.ready ? '<span class="tag">已提交</span>' : '<span class="tag wait">思考中</span>';
+      const tag = p.downed ? '<span class="tag down">倒地</span>' : p.hp === 1 && !p.ready ? '<span class="tag hurt">受伤</span>' : p.ready ? '<span class="tag">已提交</span>' : '<span class="tag wait">思考中</span>';
       const flags = [p.carrying ? '拿着蛋' : '', p.weapon.bear ? '' : (p.subUsed ? '' : '炸弹'), p.specialsLeft ? `大招×${p.specialsLeft}` : '', p.charged ? '已蓄力' : ''].filter(Boolean).join(' · ');
       return `<div class="prow"><span>${B.weaponIcon(p.weapon.cls, p.weapon.bear, 40)}</span><span class="nm" style="color:${p.color}">${esc(p.name)}${online(p.id) ? '' : '（掉线）'}<br><small>${esc(p.weaponName)} · ${flags}</small></span>${tag}</div>`;
     }).join('');
@@ -176,7 +181,7 @@
     if (state.phase === 'waveEnd') {
       const w = state.waveResults[state.waveResults.length - 1];
       $('ovWaveBody').innerHTML = `<div class="banner">第 ${w.wave} 波 完成！</div><p style="font-size:24px">交了 <span class="num">${w.delivered}/${w.quota}</span> 颗金蛋</p>` +
-        (state.nextIsKing ? '<h2 style="color:var(--mag)">……地面在震动。好像有什么大家伙来了。</h2><p>下一波全员发放社长特供武器！</p>' : '<p class="muted">喘口气，下一波武器会重新发。</p>') +
+        (state.nextIsKing ? '<h2 style="color:var(--mag)">……地面在震动。好像有什么大家伙来了。</h2><p>下一波全员发放${esc(T.special)}武器！</p>' : '<p class="muted">喘口气，下一波武器会重新发。</p>') +
         `<button class="primary" id="btnNext" style="font-size:24px">下一波</button>`;
       $('btnNext').onclick = () => { G.nextWave(state); showReport(state.log.map(l => l.text)); startPlanningClock(REPORT_MS); sendAll(); renderAll(); };
     }

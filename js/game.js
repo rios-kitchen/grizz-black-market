@@ -68,7 +68,25 @@
     king:      { name: '潮王', boss: true, move: 1, cleave: true },
   };
   const BOSS_TYPES = ['steelhead', 'scrapper', 'maws', 'eel', 'flyfish'];
-  const EVENTS = { normal: '普通夜班', high: '涨潮', low: '退潮', fog: '雾夜', glow: '萤火虫夜', king: '隐藏头目：潮王' };
+  // ---------- 显示名（可被 assets/skin.js 覆盖） ----------
+  const SKIN = root.SKIN || {};
+  const TEXT = Object.assign({ title: '墨潮夜班', subtitle: 'NIGHT SHIFT · 合作打工桌游', company: '墨潮打工社', boss: '社长', currency: '墨潮币', special: '社长特供', mob: '鱼兵' }, SKIN.text || {});
+  const DEFAULT_NAMES = { small: '小鱼兵', medium: '中鱼兵', big: '大鱼兵', steelhead: '引信鱼', scrapper: '盾壳鱼', maws: '地鲨', eel: '长链鳗', flyfish: '导弹鱼', king: '潮王' };
+  const NAMES = Object.assign({}, DEFAULT_NAMES, SKIN.names || {});
+  const SWAPS = Object.keys(DEFAULT_NAMES).map(k => [DEFAULT_NAMES[k], NAMES[k]])
+    .concat([['社长特供', TEXT.special], ['墨潮打工社', TEXT.company], ['墨潮币', TEXT.currency], ['社长', TEXT.boss], ['鱼兵', TEXT.mob]])
+    .filter(([a, b]) => a !== b).sort((x, y) => y[0].length - x[0].length);
+  function tr(str) { // 把默认名字换成皮肤里的名字
+    if (!SWAPS.length || typeof str !== 'string') return str;
+    SWAPS.forEach(([a], i) => { str = str.split(a).join('\u0000' + i + '\u0000'); });
+    SWAPS.forEach(([, b], i) => { str = str.split('\u0000' + i + '\u0000').join(b); });
+    return str;
+  }
+  Object.keys(ENEMY).forEach(k => { ENEMY[k].name = NAMES[k] || ENEMY[k].name; });
+  Object.keys(WEAPONS).forEach(k => { if (SKIN.weaponNames && SKIN.weaponNames[k]) WEAPONS[k].name = SKIN.weaponNames[k]; WEAPONS[k].desc = tr(WEAPONS[k].desc); });
+  Object.keys(BEAR_WEAPONS).forEach(k => { BEAR_WEAPONS[k].name = TEXT.special + WEAPONS[k].name; BEAR_WEAPONS[k].desc = tr(BEAR_WEAPONS[k].desc); BEAR_WEAPONS[k].attacks.forEach(a => { a.label = tr(a.label); }); });
+
+  const EVENTS = { normal: '普通夜班', high: '涨潮', low: '退潮', fog: '雾夜', glow: '萤火虫夜', king: tr('隐藏头目：潮王') };
 
   // ---------- 工具 ----------
   function rng(state) { // mulberry32, 种子存在 state 里
@@ -118,7 +136,7 @@
     return m;
   }
   function playerAt(s, x, y, aliveOnly) { return s.players.find(p => p.x === x && p.y === y && (!aliveOnly || !p.downed)); }
-  function log(s, text, big) { s.log.push({ text, big: !!big, round: s.round, wave: s.wave }); }
+  function log(s, text, big) { s.log.push({ text: tr(text), big: !!big, round: s.round, wave: s.wave }); }
 
   function landNear(s, x, y) {
     x = Math.max(x, s.waterCols);
@@ -146,7 +164,7 @@
     if (s.players.find(p => p.id === id)) return;
     const i = s.players.length;
     s.players.push({ id, name: name || ('打工仔' + (i + 1)), color: PLAYER_COLORS[i % PLAYER_COLORS.length],
-      x: 0, y: 0, downed: false, carrying: false, weapon: { cls: 'shooter', bear: false }, subUsed: false, specialsLeft: 2,
+      x: 0, y: 0, hp: 2, downed: false, carrying: false, weapon: { cls: 'shooter', bear: false }, subUsed: false, specialsLeft: 2,
       charged: false, stats: { eggs: 0, revives: 0, downs: 0, kills: 0, idle: 0, bearLoss: 0 } });
   }
   function removePlayer(s, id) { if (s.phase === 'lobby') s.players = s.players.filter(p => p.id !== id); }
@@ -177,15 +195,15 @@
   // 按人数和波次自动调整难度
   function scaling(n, wave) {
     n = Math.max(1, n); wave = wave || 1;
-    const quota = Math.max(2, Math.round(1 + 0.7 * n)) + (wave - 1);
+    const quota = Math.max(2, Math.round(1 + 0.5 * n)) + (wave >= 3 ? 1 : 0);
     return {
       quota,
       bosses: Math.max(2, Math.ceil(quota / 3) + 1),
-      bossCap: n <= 2 ? 1 : n <= 5 ? 2 : 3,
-      small: Math.ceil(n * 0.5) + (wave >= 3 ? 1 : 0),
-      medium: Math.ceil(n / 4),
-      big: n >= 4 ? (n >= 8 ? 2 : 1) : 0,
-      kingHp: 10 + 4 * n,
+      bossCap: n <= 3 ? 1 : n <= 7 ? 2 : 3,
+      small: Math.max(1, Math.round(n * 0.35)) + (wave >= 3 ? 1 : 0),
+      medium: Math.ceil(n / 5),
+      big: n >= 6 ? 1 : 0,
+      kingHp: 8 + 3 * n,
     };
   }
 
@@ -199,7 +217,7 @@
     s.delivered = 0; s.scale = scaling(n, Math.min(s.wave, s.maxWaves)); s.quota = s.kingWave ? 0 : s.scale.quota;
     s.players.forEach((p, i) => {
       const sp = START_SPOTS[i % START_SPOTS.length];
-      p.x = sp[0]; p.y = sp[1]; p.downed = false; p.carrying = false; p.subUsed = false; p.charged = false;
+      p.x = sp[0]; p.y = sp[1]; p.hp = 2; p.downed = false; p.carrying = false; p.subUsed = false; p.charged = false;
     });
     dealWeapons(s, s.kingWave);
     // 头目排程
@@ -247,7 +265,7 @@
     const r = s.round;
     if (r >= s.roundsPerWave) return; // 最后一回合不再刷
     const sc = s.scale || scaling(n, s.wave);
-    let small = sc.small, medium = r % 2 === 0 ? sc.medium : 0, big = (r === 3 || (r === 6 && sc.big > 1)) && sc.big ? 1 : 0;
+    let small = sc.small, medium = r % 3 === 0 ? sc.medium : 0, big = r === 4 && sc.big ? 1 : 0;
     if (s.event === 'glow') { small *= 2; medium += 1; }
     if (s.kingWave) { medium = 0; big = 0; }
     for (let i = 0; i < small; i++) spawnEnemy(s, 'small');
@@ -403,11 +421,14 @@
     else if (s.event === 'glow' && e.type === 'medium') addEggs(s, pos[0], pos[1], 1);
   }
 
-  function downPlayer(s, p, cause, report) {
+  function downPlayer(s, p, cause, report, dmg) {
     if (p.downed) return;
     // 伞的保护
-    const sh = s.shields.find(z => !z.used && cheb(z.x, z.y, p.x, p.y) <= 1);
+    const sh = (s.shields || []).find(z => !z.used && cheb(z.x, z.y, p.x, p.y) <= 1);
     if (sh) { sh.used = true; report.push(`${sh.name}的伞替 ${p.name} 挡下了${cause}`); return; }
+    p.hp = (p.hp == null ? 2 : p.hp) - (dmg || 2);
+    if (p.hp > 0) { report.push(`${p.name} 被${cause}打伤了（还剩 ${p.hp} 点血，回蛋篮旁边能补满）`); return; }
+    p.hp = 0;
     p.downed = true; p.charged = false; p.stats.downs++;
     report.push(`${p.name} 被${cause}击倒了！`);
     if (p.carrying) { p.carrying = false; addEggs(s, p.x, p.y, 1); report.push(`${p.name} 掉了手里的金蛋`); }
@@ -521,8 +542,9 @@
     const tg = targetsFor(s, e);
     const adjT = adj;
     if (adjT.length) {
-      if (d.cleave) adjT.forEach(p => downPlayer(s, p, d.name, report));
-      else downPlayer(s, adjT[0], d.name, report);
+      const dmg = e.type === 'king' ? 2 : 1;
+      if (d.cleave) adjT.forEach(p => downPlayer(s, p, d.name, report, dmg));
+      else downPlayer(s, adjT[0], d.name, report, dmg);
       return;
     }
     const st = stepsToward(s, e, e.x, e.y, tg, d.move || 1);
@@ -590,7 +612,7 @@
           break;
         case 'revive': {
           const q = s.players.find(z => z.downed && t && z.x === t[0] && z.y === t[1]) || s.players.find(z => z.downed && z.id !== p.id && cheb(z.x, z.y, p.x, p.y) <= 1);
-          if (q && cheb(q.x, q.y, p.x, p.y) <= 1) { q.downed = false; p.stats.revives++; report.push(`${p.name} 救起了 ${q.name}`); }
+          if (q && cheb(q.x, q.y, p.x, p.y) <= 1) { q.downed = false; q.hp = 1; p.stats.revives++; report.push(`${p.name} 救起了 ${q.name}`); }
           else report.push(`${p.name} 想救人但够不着`);
           break;
         }
@@ -623,12 +645,13 @@
         near.forEach(z => applyHit(s, z, 'body', { dmg: 2, special: true }, report));
       } else e.bombDmg = 0;
     }
-    if (s.kingWave && s.enemies.some(e => e.type === 'king' && e.dead)) { s.lastReport = report; return endWave(s, true); }
+    if (s.kingWave && s.enemies.some(e => e.type === 'king' && e.dead)) { s.lastReport = report.map(tr); return endWave(s, true); }
     // 3. 敌人行动
     enemyPhase(s, report);
+    for (const p of s.players) if (!p.downed && p.hp < 2 && cheb(p.x, p.y, BASKET.x, BASKET.y) <= 1) { p.hp = 2; report.push(`${p.name} 在蛋篮旁边补满了血`); }
     if (s.event === 'glow' && s.round % 2 === 0) { const al = s.players.filter(p => !p.downed); if (al.length) { s.glowTarget = pick(s, al).id; report.push(`萤火虫飞向了 ${al.find(p => p.id === s.glowTarget).name}！`); } }
     s.enemies = s.enemies.filter(e => !e.dead);
-    s.lastReport = report;
+    s.lastReport = report.map(tr);
     report.forEach(t => log(s, t));
     // 4. 判定
     if (s.players.length && s.players.every(p => p.downed)) return endWave(s, false, '全员倒地');
@@ -665,7 +688,7 @@
       if (p.stats.idle) lines.push([`发呆罚款（${p.stats.idle}回合）`, -20 * p.stats.idle]);
       if (p.stats.downs) lines.push([`工伤自负（倒地${p.stats.downs}次）`, -8 * p.stats.downs]);
       if (p.stats.bearLoss) lines.push([`损坏公司财产（${p.stats.bearLoss}次）`, -30 * p.stats.bearLoss]);
-      lines.push([pick(s, silly), -(1 + Math.floor(rng(s) * 9))]);
+      lines.push([tr(pick(s, silly)), -(1 + Math.floor(rng(s) * 9))]);
       const total = lines.reduce((a, l) => a + l[1], 0);
       return { id: p.id, name: p.name, color: p.color, lines, total };
     });
@@ -706,7 +729,7 @@
       phase: s.phase, wave: s.wave, maxWaves: s.maxWaves, round: s.round, roundsPerWave: s.roundsPerWave,
       event: s.event, eventName: EVENTS[s.event], quota: s.quota, delivered: s.delivered, kingWave: s.kingWave, nextIsKing: !!s.nextIsKing,
       fog: vis ? [...vis] : null,
-      players: s.players.map(p => ({ id: p.id, name: p.name, color: p.color, x: p.x, y: p.y, downed: p.downed, carrying: p.carrying,
+      players: s.players.map(p => ({ id: p.id, name: p.name, color: p.color, x: p.x, y: p.y, hp: p.hp, downed: p.downed, carrying: p.carrying,
         weapon: p.weapon, weaponName: weaponOf(p).name, weaponIcon: weaponOf(p).icon, weaponDesc: weaponOf(p).desc,
         subUsed: p.subUsed, specialsLeft: p.specialsLeft, charged: p.charged, ready: !!(s.orders && s.orders[p.id]), glow: s.glowTarget === p.id })),
       enemies, eggs, ink,
@@ -718,7 +741,7 @@
 
   const api = { W, H, BASKET, ROCKS, WEAPONS, BEAR_WEAPONS, ENEMY, EVENTS,
     createGame, addPlayer, removePlayer, startNight, startWave, nextWave, submitOrder, resolveRound,
-    legalMoves, actionOptions, viewFor, cheb, key, scaling, hexDist, neighbors, step, AX };
+    legalMoves, actionOptions, viewFor, cheb, key, scaling, hexDist, neighbors, step, AX, TEXT, tr };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Grizz = api;
 })(typeof window !== 'undefined' ? window : globalThis);
