@@ -2,6 +2,7 @@
  *
  * 原创规则，2–6 人，轮流行动：
  * - 鱼有 4 种（小鲑鱼、鲑鱼、大胖鱼、炸弹鱼），金蛋是万能鱼。鱼都装在鱼袋里。
+ * - 金蛋放久了会孵化：拿到它的那回合算第 1 回合，第 3 回合结束时还没用，就变成鱼袋里随机一条鲑鱼（金蛋回鱼袋）。
  * - 场上有几张渔网，每张网里 3 条鱼。
  * - 回转传送带上有 8 个盘子，盘子上是打工装备。每个人行动完，传送带往前转一格：
  *   最后一格的装备转回后厨（放回牌堆底），第一格上新装备。最后 3 格是「临期特价」，便宜 1 条鱼。
@@ -17,7 +18,8 @@
  * - 一共打 3 波，分数累计，累计分高者赢；同分比 3 波一共买的装备少的。
  * - 先后顺序：第 1 波随机。之后每波开工前，还没当过先手的人里累计分最低的先手，
  *   其余的人按累计分从低到高排（同分按上一波的先后）。
- * - 每波的先手第一轮不能预留，只能捞网；4 人局每波第 3、4 个行动的人开工时各拿 1 条随机鲑鱼。 */
+ * - 每波的先手第一轮不能预留，只能捞网。
+ * - 4 人局：第 1、2 波除先手外每人开工拿 1 条随机鲑鱼，第 3 波第 3、4 个行动的人各拿 1 条。 */
 (function (root) {
   'use strict';
   const SKIN = root.SKIN || {};
@@ -30,8 +32,9 @@
   const FISH = ['small', 'chum', 'cohock', 'steel']; // 4 种鱼
   const FISH_NAME = { small: NAMES.small || '小鲑鱼', chum: NAMES.medium || '鲑鱼', cohock: NAMES.big || '大胖鱼', steel: NAMES.steelhead || '炸弹鱼', egg: '金蛋' };
   const FISH_COLOR = { small: '#c8f53d', chum: '#33d6ff', cohock: '#ff8a2b', steel: '#ff2e63', egg: '#ffd43b' };
-  const BELT = 8, SALE_FROM = 5, COOLER = 2, HAND = 10, NET_SIZE = 3, WIN = 16, KING_AT = 12, WAVES = 3;
-  const HEADSTART = { 4: [0, 0, 1, 1] }; // 后手补偿：按行动顺序，开工时各拿几条随机鲑鱼（模拟出来只有 4 人局需要）
+  const BELT = 8, SALE_FROM = 5, COOLER = 2, HAND = 10, NET_SIZE = 3, WIN = 16, KING_AT = 12, WAVES = 3, HATCH = 3;
+  // 后手补偿：每波一行，按行动顺序开工时各拿几条随机鲑鱼（模拟出来只有 4 人局需要）
+  const HEADSTART = { 4: [[0, 1, 1, 1], [0, 1, 1, 1], [0, 0, 1, 1]] };
   const KINDS = ['squid', 'octo'];
   const PLAYER_COLORS = ['#ff7a00', '#2ecc71', '#3498db', '#e84393', '#f1c40f', '#9b59b6', '#1abc9c', '#e74c3c', '#00cec9', '#fd79a8', '#a29bfe', '#95a5a6'];
 
@@ -140,13 +143,13 @@
     for (let i = 0; i < (n <= 3 ? 3 : 4); i++) s.nets.push(draw(s, NET_SIZE));
     s.bosses = BOSSES.map(b => ({ id: b.id, cost: Object.assign({}, b.cost), by: [] }));
     s.king = { active: false, by: null };
-    s.players.forEach(p => { p.fish = { small: 0, chum: 0, cohock: 0, steel: 0, egg: 0 }; p.gear = []; p.cooler = []; p.pts = 0; p.turns = 0; });
+    s.players.forEach(p => { p.fish = { small: 0, chum: 0, cohock: 0, steel: 0, egg: 0 }; p.gear = []; p.cooler = []; p.pts = 0; p.turns = 0; p.eggAge = []; });
     s.start = 0; // 每波都按 s.players 的顺序行动
     s.players[0].led = true;
     s.turn = s.start; s.round = 1; s.lastRound = false; s.must = null; s.netRefresh = 0;
     s.phase = 'play'; if (s.wave === 1) s.log = [];
     addLog(s, `第 ${s.wave}/${WAVES} 波开工！${cur(s).name} 先手（第一轮只能捞网）。有人到 ${WIN} 分或打倒${BOSS_NAME.king}，这一轮打完这一波就结束。`, true);
-    const extra = HEADSTART[n];
+    const extra = HEADSTART[n] && HEADSTART[n][s.wave - 1];
     if (extra) s.players.forEach((p, k) => {
       const got = [];
       for (let e = 0; e < (extra[k] || 0); e++) { const j = s.bag.findIndex(f => f !== 'egg'); if (j >= 0) { const f = s.bag.splice(j, 1)[0]; p.fish[f]++; got.push(FISH_NAME[f]); } }
@@ -197,7 +200,24 @@
   }
   function payFish(s, p, pay) {
     for (const f in pay) { p.fish[f] -= pay[f]; for (let i = 0; i < pay[f]; i++) s.bag.push(f); }
+    if (pay.egg) p.eggAge.splice(0, pay.egg); // 先用最旧的金蛋
     shuffle(s, s.bag);
+  }
+  // 拿到一条鱼；金蛋要记下拿了几回合（eggAge 从旧到新）
+  function gain(p, f) { p.fish[f]++; if (f === 'egg') p.eggAge.push(0); }
+  // 回合结束：手里的金蛋各长 1 回合，满 HATCH 回合的孵化成鱼袋里随机一条鲑鱼
+  function hatchEggs(s, p) {
+    while (p.eggAge.length > p.fish.egg) p.eggAge.shift(); // 保险：和手里金蛋数对齐
+    while (p.eggAge.length < p.fish.egg) p.eggAge.push(0);
+    p.eggAge = p.eggAge.map(x => x + 1);
+    const got = [];
+    while (p.eggAge.length && p.eggAge[0] >= HATCH) {
+      const pool = s.bag.map((f, i) => f !== 'egg' ? i : -1).filter(i => i >= 0);
+      if (!pool.length) break; // 鱼袋里一条鲑鱼都没有：先不孵化，下回合再说
+      const f = s.bag.splice(pool[Math.floor(rng(s) * pool.length)], 1)[0];
+      p.eggAge.shift(); p.fish.egg--; p.fish[f]++; s.bag.push('egg'); got.push(FISH_NAME[f]);
+    }
+    if (got.length) addLog(s, `${p.name} 的金蛋放太久，孵化成了 ${got.join('、')}。`);
   }
 
   // ---------- 合法行动 ----------
@@ -237,7 +257,7 @@
     }
     if (a.type === 'net') {
       const net = s.nets[a.i]; if (!net || !net.length) return false;
-      net.forEach(f => p.fish[f]++);
+      net.forEach(f => gain(p, f));
       addLog(s, `${p.name} 捞走一网：${net.map(f => FISH_NAME[f]).join('、')}。`);
       s.nets[a.i] = draw(s, NET_SIZE);
     } else if (a.type === 'buy') {
@@ -255,7 +275,7 @@
       p.cooler.push(card); s.belt[a.i] = null;
       let extra = '';
       const net = s.nets[a.net];
-      if (net && net[a.fish] != null) { const f = net.splice(a.fish, 1)[0]; p.fish[f]++; net.push(...draw(s, 1)); extra = `，顺手拿了 1 条${FISH_NAME[f]}`; }
+      if (net && net[a.fish] != null) { const f = net.splice(a.fish, 1)[0]; gain(p, f); net.push(...draw(s, 1)); extra = `，顺手拿了 1 条${FISH_NAME[f]}`; }
       addLog(s, `${p.name} 把 ${card.name} 放进后备箱${extra}。`);
     } else if (a.type === 'boss') {
       const b = s.bosses[a.i]; if (!b || b.by.includes(p.id)) return false;
@@ -280,6 +300,7 @@
 
   function endTurn(s) {
     const p = cur(s);
+    hatchEggs(s, p);
     if (p.pts >= WIN && !s.lastRound) { s.lastRound = true; addLog(s, `${p.name} 到 ${WIN} 分了！这一轮打完就结算。`, true); }
     if (!s.king.active && s.players.some(q => q.pts >= KING_AT)) { s.king.active = true; addLog(s, `地面在震动……${BOSS_NAME.king} 出现了！打倒它 +${KING.pts} 分。`, true); }
     // 传送带转一格
@@ -388,7 +409,7 @@
       phase: s.phase, round: s.round, lastRound: !!s.lastRound, win: WIN, kingAt: KING_AT, beltTick: s.beltTick || 0,
       wave: s.wave || 0, waves: WAVES, firstMove: s.phase === 'play' && firstMove(s), waveResult: s.waveResult || null,
       players: s.players.map(p => ({ id: p.id, name: p.name, kind: p.kind, color: p.color, bot: p.bot,
-        pts: p.pts || 0, total: (p.total || 0) + (s.phase === 'play' ? p.pts || 0 : 0), fish: p.fish, disc: p.gear ? discounts(p) : null, gear: (p.gear || []).map(c => c.id), cooler: p.cooler || [] })),
+        pts: p.pts || 0, eggLeft: (p.eggAge || []).map(a => HATCH - a), total: (p.total || 0) + (s.phase === 'play' ? p.pts || 0 : 0), fish: p.fish, disc: p.gear ? discounts(p) : null, gear: (p.gear || []).map(c => c.id), cooler: p.cooler || [] })),
       turn: s.phase === 'play' ? cur(s).id : null, must: s.must, log: s.log.slice(-30), lastLog: s.lastLog || '', result: s.result,
     };
     if (s.phase !== 'lobby') {
@@ -402,7 +423,7 @@
   }
 
   const api = { FISH, FISH_NAME, FISH_COLOR, BELT, SALE_FROM, COOLER, HAND, WIN, KING_AT, KINDS, TEXT, BOSS_NAME, BOSS_REWARD,
-    WAVES, HEADSTART, createGame, addPlayer, removePlayer, startGame, nextWave, options, act, botMove, viewFor, payPlan, priceAt, discounts, fishCount, shortfall, buildCards };
+    WAVES, HATCH, HEADSTART, createGame, addPlayer, removePlayer, startGame, nextWave, options, act, botMove, viewFor, payPlan, priceAt, discounts, fishCount, shortfall, buildCards };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Grizz = api;
 })(typeof window !== 'undefined' ? window : globalThis);

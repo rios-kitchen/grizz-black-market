@@ -62,6 +62,12 @@
     render();
   }
   const myself = () => view && view.players.find(p => p.id === me);
+  // 金蛋角标：最旧的那个还能用几回合（包括正在进行的这回合），只剩 1 回合时变红
+  function eggBadge(p) {
+    if (!p.eggLeft || !p.eggLeft.length) return '';
+    const n = Math.max(1, Math.min(...p.eggLeft));
+    return `<small class="${n <= 1 ? 'hatch-last' : ''}" title="金蛋放 ${G.HATCH} 回合会孵化成随机一条鲑鱼">⏳${n}</small>`;
+  }
   // 刷新确认：手柄刷新后会自动连回来
   Net.guardRefresh(() => !!view && view.phase !== 'end',
     () => '刷新会断开连接，几秒后自动重新连回本局（对局不会丢，但刷新期间轮到你会卡住大家）。确定要刷新吗？');
@@ -97,7 +103,7 @@
     // 顶部钱包：一直固定在屏幕上方，随时看得到自己有几条鱼
     const wallet = `<div class="wallet${myTurn ? ' now' : ''}">
       <div class="w-fish">${G.FISH.map(f => `<div class="wf" style="--fc:${G.FISH_COLOR[f]}">${B.fish(f, 56)}<b>${p.fish[f]}</b>${p.disc[f] ? `<small title="装备永久折扣">+${p.disc[f]}</small>` : ''}</div>`).join('')}
-        <div class="wf egg" style="--fc:${G.FISH_COLOR.egg}">${B.fish('egg', 56)}<b>${p.fish.egg}</b></div></div>
+        <div class="wf egg" style="--fc:${G.FISH_COLOR.egg}">${B.fish('egg', 56)}<b>${p.fish.egg}</b>${eggBadge(p)}</div></div>
       <div class="w-line"><span class="w-st">${myTurn ? '轮到你了！' : `等 ${esc(tp ? tp.name : '')} 行动……`}${view.lastRound ? ' · 最后一轮' : ''}<small class="w-wave">第 ${view.wave}/${view.waves} 波 · 累计 ${p.total} 分</small></span>
         <span class="w-held${held >= G.HAND - 2 ? ' warn' : ''}">手里 ${held}/${G.HAND}</span><span class="w-pts"><span class="pts-num" data-n="${p.pts}">${p.pts}</span><small>/${view.win} 分</small></span></div>
     </div>`;

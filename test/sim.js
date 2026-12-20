@@ -4,7 +4,7 @@ const G = require('../js/game.js');
 const N = +process.argv[2] || 300;
 let fail = 0;
 for (let n = 2; n <= 6; n++) {
-  const st = { rounds: 0, top: 0, low: 0, king: 0, waves: 0, stuck: 0, turns: 0, seat: Array(n).fill(0) };
+  const st = { hatch: 0, rounds: 0, top: 0, low: 0, king: 0, waves: 0, stuck: 0, turns: 0, seat: Array(n).fill(0) };
   for (let g = 0; g < N; g++) {
     const s = G.createGame({ seed: 1000 * n + g + 1 });
     for (let i = 0; i < n; i++) G.addPlayer(s, 'p' + i, 'P' + i, 'squid', null, true);
@@ -15,11 +15,14 @@ for (let n = 2; n <= 6; n++) {
       if (s.phase === 'waveEnd') { st.waves++; if (s.king.by) st.king++; st.rounds += s.round; G.nextWave(s); continue; }
       const total = s.bag.length + s.nets.reduce((t, x) => t + x.length, 0) + s.players.reduce((t, p) => t + G.fishCount(p), 0);
       if (s.round === 1 && s.turn === s.start && G.options(s, s.players[s.turn].id).reserve.length) { console.log('先手第一轮还能预留', n, g); fail++; ok = false; break; }
-      const a = G.botMove(s);
-      if (!a || !G.act(s, G.viewFor(s).turn, a)) { ok = false; break; }
+      const a = G.botMove(s), lastActor = G.viewFor(s).turn;
+      if (!a || !G.act(s, lastActor, a)) { ok = false; break; }
       if (s.phase !== 'play') continue;
       const now = s.bag.length + s.nets.reduce((t, x) => t + x.length, 0) + s.players.reduce((t, p) => t + G.fishCount(p), 0);
       if (now !== total) { console.log('鱼数不守恒', n, g, now, total); fail++; ok = false; break; }
+      // 金蛋计时要和手里金蛋数一致（到期但鱼袋里没鲑鱼时会先留着，所以不查到期）
+      if (s.players.some(p => p.eggAge.length !== p.fish.egg)) { console.log('金蛋计时不对', n, g); fail++; ok = false; break; }
+      if (s.log.length && /孵化成了/.test(s.lastLog)) st.hatch++;
       if (s.players.some(p => G.fishCount(p) > G.HAND) && !s.must) { console.log('超出手牌上限', n, g); fail++; ok = false; break; }
     }
     if (!ok || s.phase !== 'end') { st.stuck++; continue; }
@@ -33,7 +36,7 @@ for (let n = 2; n <= 6; n++) {
   }
   const f = (x, d) => (x / d).toFixed(1), done = N - st.stuck;
   const seatPct = st.seat.map(x => x / done * 100);
-  console.log(`${n} 人：每波平均 ${f(st.rounds, st.waves)} 轮，冠军累计 ${f(st.top, done)} 分，垫底 ${f(st.low, done)} 分，鲑鱼之王被打倒 ${(st.king / st.waves * 100).toFixed(0)}%，` +
+  console.log(`${n} 人：每波平均 ${f(st.rounds, st.waves)} 轮，冠军累计 ${f(st.top, done)} 分，垫底 ${f(st.low, done)} 分，鲑鱼之王被打倒 ${(st.king / st.waves * 100).toFixed(0)}%，每波金蛋孵化约 ${f(st.hatch, st.waves)} 次，` +
     `各座位胜率 ${seatPct.map(x => x.toFixed(1)).join(' / ')}（离公平最远 ${Math.max(...seatPct.map(x => Math.abs(x - 100 / n))).toFixed(1)}），卡死 ${st.stuck}`);
   if (st.stuck) fail++;
 }

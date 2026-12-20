@@ -401,3 +401,11 @@ a { color: var(--lime); }
 .s-disc .dc i { font-size: 11px; padding: 0 3px; margin-left: 0; }
 .s-head .s-pts { font-size: 30px; }
 .quit-btn { padding: 6px 12px; font-size: 15px; white-space: nowrap; flex: 0 0 auto; }
+
+/* 金蛋孵化倒计时：只剩最后 1 回合时变红 */
+.wf small.hatch-last { background: var(--mag); }
+.s-disc .dc i { white-space: nowrap; }
+/* 主机记分板：金蛋倒计时做成右上角小角标，不占宽度 */
+.s-disc .dc.egg { position: relative; }
+.s-disc .dc i.hatch { position: absolute; top: -9px; right: -6px; font-size: 10px; line-height: 14px; padding: 0 4px; border: 1.5px solid #fff; }
+.s-disc .dc i.hatch.last { background: var(--mag); }
