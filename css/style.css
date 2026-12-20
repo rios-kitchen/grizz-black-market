@@ -6,6 +6,7 @@
   --ink: #ff5c2b; --lime: #c8f53d; --mag: #ff2e63; --cyan: #33d6ff; --yellow: #ffd43b; --violet: #8b5cff;
   --title: "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", sans-serif;
   --num: "Bungee", "ZCOOL KuaiLe", sans-serif;
+  --pts: "Rubik Wet Paint", "Bungee", cursive; /* 积分专用：滴墨涂鸦字，和计数、序号的方块字区分开 */
   /* 贴纸切边：白边 + 往右下错开的投影 */
   --edge: 0 0 0 4px #fff, 4px 7px 0 4px rgba(6, 3, 14, .55);
   --edge-sm: 0 0 0 3px #fff, 3px 4px 0 3px rgba(6, 3, 14, .5);
@@ -228,7 +229,8 @@ a { color: var(--lime); }
 .gcard.sel { box-shadow: 0 0 0 5px var(--yellow), 3px 4px 0 5px rgba(6, 3, 14, .5); transform: translateY(-6px) rotate(0) !important; }
 .gcard.empty { cursor: default; align-items: center; justify-content: center; background: rgba(255, 255, 255, .04); border-style: dashed; box-shadow: none; color: var(--muted); font-family: var(--title); }
 .g-top { display: flex; align-items: center; justify-content: space-between; margin: 0 -6px; padding: 0 6px; background: var(--fc); border-radius: 10px 10px 0 0; border-bottom: 3px solid var(--line); min-height: 46px; }
-.g-pts { font-family: var(--num); font-size: 28px; line-height: 1; color: #fff; -webkit-text-stroke: 2px var(--line); paint-order: stroke fill; text-shadow: 2px 2px 0 var(--line); }
+.g-top { position: relative; }
+.g-pts { position: static; font-size: 58px; line-height: 44px; height: 44px; margin-left: 2px; } /* 左上角，和右上角的鱼（44px）一样高、上下对齐 */
 .g-art { height: 58px; display: grid; place-items: center; }
 .g-art img { max-width: 100%; max-height: 58px; filter: drop-shadow(2px 3px 0 rgba(6, 3, 14, .55)); } /* 图片本身已带白边 */
 .g-name { font-family: var(--title); font-size: 13px; text-align: center; line-height: 1.2; min-height: 2.4em; display: grid; place-items: center; }
@@ -261,7 +263,8 @@ a { color: var(--lime); }
 .b-art { height: 64px; display: grid; place-items: center; }
 .b-art img { max-height: 64px; max-width: 100%; }
 .b-name { font-family: var(--title); font-size: 16px; margin: 2px 0 4px; }
-.b-rew { font-family: var(--title); font-size: 13px; color: var(--yellow); margin-top: 4px; }
+.b-rew { display: flex; flex-direction: column; align-items: center; font-family: var(--title); font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.1; }
+.b-rew .pts-num { font-size: 34px; margin: 0 0 2px; }
 
 /* 计分板 */
 .srow { background: var(--panel2); border: 3px solid var(--line); border-radius: 14px; padding: 6px 10px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9), 2px 3px 0 2px rgba(6, 3, 14, .45); }
@@ -269,7 +272,7 @@ a { color: var(--lime); }
 .s-head { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
 .s-head .nm { font-family: var(--title); font-size: 18px; }
 .s-head .nm small { font-size: 12px; color: var(--muted); }
-.s-pts { font-family: var(--num); font-size: 30px; color: var(--yellow); -webkit-text-stroke: 1.5px var(--line); paint-order: stroke fill; text-shadow: 2px 2px 0 var(--line); }
+.s-pts { font-size: 36px; }
 .s-pts small { font-size: 14px; color: var(--muted); -webkit-text-stroke: 0; text-shadow: none; }
 .s-disc { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
 .dc { display: inline-flex; align-items: center; gap: 2px; background: var(--fc, var(--yellow)); color: var(--line); border: 2px solid var(--line); border-radius: 999px; padding: 0 6px 0 0; }
@@ -312,7 +315,8 @@ a { color: var(--lime); }
 .wallet.now .w-st { color: var(--lime); }
 .w-held { font-size: 14px; background: var(--panel2); border: 2px solid var(--line); border-radius: 999px; padding: 0 8px; }
 .w-held.warn { background: var(--yellow); color: var(--line); }
-.w-pts { font-family: var(--num); font-size: 26px; color: var(--yellow); -webkit-text-stroke: 1.5px var(--line); paint-order: stroke fill; }
+.w-pts { font-family: var(--title); }
+.w-pts .pts-num { font-size: 34px; }
 .w-pts small { font-size: 12px; color: var(--muted); -webkit-text-stroke: 0; }
 .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .tab { font-size: 14px; padding: 8px 2px; background: var(--panel2); color: var(--text); transform: none !important; box-shadow: 0 0 0 2px rgba(255, 255, 255, .8); }
@@ -327,7 +331,8 @@ a { color: var(--lime); }
 .li-art { flex: none; width: 52px; height: 52px; object-fit: contain; filter: drop-shadow(1px 2px 0 rgba(6, 3, 14, .5)); }
 .li-main { flex: 1; min-width: 0; }
 .li-name { font-family: var(--title); font-size: 16px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.li-pts { font-family: var(--num); font-size: 13px; background: var(--yellow); color: var(--line); border: 2px solid var(--line); border-radius: 6px; padding: 0 5px; }
+.li-pts { font-family: var(--title); font-size: 12px; color: var(--muted); margin-left: 6px; white-space: nowrap; }
+.li-pts .pts-num { font-size: 26px; margin-right: 1px; }
 .li-sale { font-size: 12px; background: var(--mag); color: #fff; border: 2px solid var(--line); border-radius: 6px; padding: 0 5px; }
 .li-sub { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
 .li-sub .cost { justify-content: flex-start; }
@@ -354,7 +359,7 @@ body.solo .wallet { margin: -6px -8px 0; }
 .pstrip .srow { flex: 1 1 300px; display: flex; align-items: center; gap: 8px; padding: 4px 8px; }
 .pstrip .s-head { grid-template-columns: auto auto auto; }
 .pstrip .s-head .nm { font-size: 15px; max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pstrip .s-pts { font-size: 24px; }
+.pstrip .s-pts { font-size: 28px; }
 .pstrip .s-disc { margin: 0; gap: 3px; }
 .pstrip .s-disc .fish { width: 26px; height: 26px; }
 .solo .solo-slot:not(.tall) { height: calc(100vh - 36px); }
@@ -390,3 +395,19 @@ body.solo #joinBox .logo { display: none; }
 .market .side { overflow: auto; }
 .stage-fit .turn-now { min-width: 0; flex: 0 1 auto; overflow: hidden; }
 .stage-fit .turn-now b { overflow: hidden; text-overflow: ellipsis; display: block; }
+
+/* 所有积分数字统一：滴墨涂鸦字 + 奶白果冻（白到淡紫的渐变 + 顶部高光 + 底下一层厚影），没有描边，和计数、序号的方块字区分开 */
+.pts-num { display: inline-block; position: relative; font-family: var(--pts); font-weight: 400; line-height: 1; letter-spacing: 1px;
+  color: transparent; background-image: linear-gradient(180deg, #fff 0%, #f4f0ff 45%, #cfc6ea 100%); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-stroke: 0; text-shadow: none; filter: drop-shadow(0 3px 0 rgba(18, 11, 34, .55)) drop-shadow(0 0 1px rgba(18, 11, 34, .6)); transform: rotate(-6deg); }
+.pts-num::after { content: attr(data-n); position: absolute; left: 0; top: 0; color: transparent; -webkit-text-stroke: 0;
+  background-image: linear-gradient(170deg, #fff 0 22%, rgba(255, 255, 255, 0) 30%); -webkit-background-clip: text; background-clip: text;
+  transform: translate(-.04em, -.04em) scale(.9); transform-origin: 30% 20%; pointer-events: none; } /* 果冻顶上的高光 */
+.stat b .pts-num { font-size: 34px; }
+.slip .total .pts-num, .end-rank .pts-num { font-size: 28px; }
+/* 临期特价标签：贴在装备卡右下角，稍大一点 */
+.gcard .g-sale { top: auto; bottom: -10px; right: -12px; font-size: 15px; padding: 1px 7px; transform: rotate(-8deg); }
+
+/* 传送带格子序号：放在卡片左下角 */
+.plate .slot-no { top: auto; bottom: 4px; left: -8px; }
+.g-kind { margin-left: auto; } /* 右上角：这件装备算的鱼 */

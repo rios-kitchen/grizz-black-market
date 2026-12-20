@@ -88,7 +88,7 @@
       const r = view.result, row = r.rows.findIndex(x => x.id === me);
       const won = r.winners.includes(me);
       root.innerHTML = `<div class="card center"><div class="banner${won ? '' : ' bad'}" style="font-size:34px">${won ? '你赢了！' : '收工'}</div>
-        ${row >= 0 ? `<p style="font-size:20px">第 ${row + 1} 名 · ${r.rows[row].pts} 分</p>` : ''}<p class="muted">${SOLO ? '看左边的结算' : '看主屏幕，等主机开下一局'}</p></div>`;
+        ${row >= 0 ? `<p style="font-size:20px">第 ${row + 1} 名 · <span class="pts-num" data-n="${r.rows[row].pts}">${r.rows[row].pts}</span> 分</p>` : ''}<p class="muted">${SOLO ? '看左边的结算' : '看主屏幕，等主机开下一局'}</p></div>`;
       return;
     }
     if (!p) { root.innerHTML = '<div class="card">本局已经开始了，你现在是观众。下一局开张前再加入。</div>'; return; }
@@ -100,7 +100,7 @@
       <div class="w-fish">${G.FISH.map(f => `<div class="wf" style="--fc:${G.FISH_COLOR[f]}">${B.fish(f, 56)}<b>${p.fish[f]}</b>${p.disc[f] ? `<small title="装备永久折扣">+${p.disc[f]}</small>` : ''}</div>`).join('')}
         <div class="wf egg" style="--fc:${G.FISH_COLOR.egg}">${B.fish('egg', 56)}<b>${p.fish.egg}</b></div></div>
       <div class="w-line"><span class="w-st">${myTurn ? '轮到你了！' : `等 ${esc(tp ? tp.name : '')} 行动……`}${view.lastRound ? ' · 最后一轮' : ''}</span>
-        <span class="w-held${held >= G.HAND - 2 ? ' warn' : ''}">手里 ${held}/${G.HAND}</span><span class="w-pts">${p.pts}<small>/${view.win} 分</small></span></div>
+        <span class="w-held${held >= G.HAND - 2 ? ' warn' : ''}">手里 ${held}/${G.HAND}</span><span class="w-pts"><span class="pts-num" data-n="${p.pts}">${p.pts}</span><small>/${view.win} 分</small></span></div>
     </div>`;
     if (myTurn && view.must && view.must.type === 'discard') { root.innerHTML = wallet + discardUI(p); bindDiscard(p); return; }
     // 传送带每次都会转：按装备 id 找回它现在在第几格，转走了就取消选择
@@ -113,7 +113,7 @@
     const status = (cost) => { const n = B.short(p, cost); return n ? `<span class="st bad">差 ${n}</span>` : '<span class="st ok">买得起</span>'; };
     const thumb = (c) => c.img ? `<img class="li-art" src="${esc(c.img)}" alt="" loading="lazy">` : '';
     const gearRow = (c, attr, isSel, extra) => `<div class="li${isSel ? ' sel' : ''}${B.short(p, c.price || c.cost) ? '' : ' ok'}" ${attr}>
-      ${thumb(c)}<div class="li-main"><div class="li-name">${esc(c.name)}${c.pts ? `<span class="li-pts">${c.pts} 分</span>` : ''}${c.sale ? '<span class="li-sale">特价</span>' : ''}</div>
+      ${thumb(c)}<div class="li-main"><div class="li-name">${esc(c.name)}${c.pts ? `<span class="li-pts"><span class="pts-num" data-n="${c.pts}">${c.pts}</span>分</span>` : ''}${c.sale ? '<span class="li-sale">特价</span>' : ''}</div>
       <div class="li-sub">算 1 条 ${B.fish(c.kind, 28)}${esc(G.FISH_NAME[c.kind])} · ${B.cost(c.price || c.cost, p)}</div></div>${extra || ''}${status(c.price || c.cost)}</div>`;
     let list = '';
     if (tab === 'belt') {
@@ -128,7 +128,7 @@
       list = p.cooler.length ? p.cooler.map((c, i) => gearRow(c, `data-cooler="${i}"`, sel && sel.type === 'cooler' && sel.i === i)).join('') : '<p class="muted">后备箱是空的。在传送带上选一件装备点「预留」就能留着以后买。</p>';
     } else {
       const bossRow = (b, attr, isSel, done) => `<div class="li${isSel ? ' sel' : ''}${done ? ' done' : B.short(p, b.cost) ? '' : ' ok'}" ${attr}>
-        ${B.fish(b.id, 44)}<div class="li-main"><div class="li-name">${esc(b.name)}<span class="li-pts">+${b.next} 分</span></div><div class="li-sub">${B.cost(b.cost, p)}</div></div>${done ? '<span class="st">打过了</span>' : status(b.cost)}</div>`;
+        ${B.fish(b.id, 44)}<div class="li-main"><div class="li-name">${esc(b.name)}<span class="li-pts"><span class="pts-num" data-n="+${b.next}">+${b.next}</span>分</span></div><div class="li-sub">${B.cost(b.cost, p)}</div></div>${done ? '<span class="st">打过了</span>' : status(b.cost)}</div>`;
       list = view.bosses.map((b, i) => bossRow(b, `data-boss="${i}"`, sel && sel.type === 'boss' && sel.i === i, b.by.includes(me))).join('') +
         (kingOpen ? bossRow({ id: 'king', name: view.king.name, cost: view.king.cost, next: view.king.pts }, 'data-king="1"', sel && sel.type === 'king', false)
           : `<p class="muted tip">${esc(view.king.name)}：${view.king.by ? '已经被打倒了' : `有人到 ${G.KING_AT} 分才出现`}</p>`);
@@ -163,13 +163,13 @@
           btns = `<button class="ghost" data-go="back">返回</button><button class="primary" data-go="reserve" ${dis(true)}>确认预留</button>`;
         } else {
           const buy = o && o.buyBelt.includes(sel.i), res = o && o.reserve.includes(sel.i);
-          head = `${esc(c.name)}${c.pts ? ` · ${c.pts} 分` : ''}${c.sale ? ' · 临期特价' : ''}`; detail = B.lackText(p, c.price);
+          head = `${esc(c.name)}${c.pts ? ` · <span class="pts-num" data-n="${c.pts}">${c.pts}</span> 分` : ''}${c.sale ? ' · 临期特价' : ''}`; detail = B.lackText(p, c.price);
           btns = `<button class="ghost" data-go="toReserve" ${dis(res)}>预留</button><button class="primary" data-go="buyBelt" ${dis(buy)}>收购</button>`;
         }
       }
       if (sel.type === 'cooler') { const c = p.cooler[sel.i]; if (!c) { sel = null; return actionBar(p, o); } head = `${esc(c.name)}（后备箱）`; detail = B.lackText(p, c.cost); btns = `<button class="primary" data-go="buyCooler" ${dis(o && o.buyCooler.includes(sel.i))}>收购</button>`; }
-      if (sel.type === 'boss') { const b = view.bosses[sel.i]; head = `${esc(b.name)} · +${b.next} 分`; detail = b.by.includes(me) ? '你已经打过这只了' : B.lackText(p, b.cost); btns = `<button class="primary" data-go="boss" ${dis(o && o.bosses.includes(sel.i))}>讨伐</button>`; }
-      if (sel.type === 'king') { head = `${esc(view.king.name)} · +${view.king.pts} 分`; detail = B.lackText(p, view.king.cost) + '<br><small class="muted">打倒后这一轮结束就结算</small>'; btns = `<button class="primary" data-go="king" ${dis(o && o.king)}>讨伐</button>`; }
+      if (sel.type === 'boss') { const b = view.bosses[sel.i]; head = `${esc(b.name)} · <span class="pts-num" data-n="+${b.next}">+${b.next}</span> 分`; detail = b.by.includes(me) ? '你已经打过这只了' : B.lackText(p, b.cost); btns = `<button class="primary" data-go="boss" ${dis(o && o.bosses.includes(sel.i))}>讨伐</button>`; }
+      if (sel.type === 'king') { head = `${esc(view.king.name)} · <span class="pts-num" data-n="+${view.king.pts}">+${view.king.pts}</span> 分`; detail = B.lackText(p, view.king.cost) + '<br><small class="muted">打倒后这一轮结束就结算</small>'; btns = `<button class="primary" data-go="king" ${dis(o && o.king)}>讨伐</button>`; }
     }
     return `<div class="actbar"><div class="ab-head">${msg ? esc(msg) : head}</div>${detail ? `<div class="ab-detail">${detail}</div>` : ''}<div class="row">${btns}</div></div>`;
   }

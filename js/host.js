@@ -8,7 +8,7 @@
   document.title = T.title + (SOLO ? ' · 单人' : ' · 主屏幕');
   document.querySelectorAll('[data-title]').forEach(e => { e.firstChild.textContent = T.title; });
   if ($('subT')) $('subT').textContent = T.subtitle;
-  $('sGoal').textContent = G.WIN + ' 分';
+  $('sGoal').innerHTML = `<span class="pts-num" data-n="${G.WIN}">${G.WIN}</span> 分`;
 
   let state = G.createGame();
   let code = null, netStatus = null, botTimer = null, reportTimer = null, lastLogLen = 0;
@@ -141,7 +141,7 @@
     const turn = v.turn === p.id;
     const disc = G.FISH.map(f => `<span class="dc" style="--fc:${G.FISH_COLOR[f]}" title="${esc(G.FISH_NAME[f])}：装备 ${p.disc[f]}，手里 ${p.fish[f]}">${B.fish(f, 32)}<b>${p.disc[f]}</b><i>${p.fish[f]}</i></span>`).join('');
     return `<div class="srow${turn ? ' now' : ''}">
-      <div class="s-head">${B.avatar(p.kind, p.color, 38, p.name)}<span class="nm">${esc(p.name)}${p.bot ? ' <small>电脑</small>' : online(p.id) ? '' : ' <small>掉线</small>'}</span><span class="s-pts">${p.pts}</span></div>
+      <div class="s-head">${B.avatar(p.kind, p.color, 38, p.name)}<span class="nm">${esc(p.name)}${p.bot ? ' <small>电脑</small>' : online(p.id) ? '' : ' <small>掉线</small>'}</span><span class="s-pts pts-num" data-n="${p.pts}">${p.pts}</span></div>
       <div class="s-disc">${disc}<span class="dc egg">${B.fish('egg', 32)}<i>${p.fish.egg}</i></span>${p.cooler.length ? `<span class="tag wait">后备箱 ${p.cooler.length}</span>` : ''}</div>
     </div>`;
   }
@@ -208,7 +208,7 @@
     $('ovEndBody').innerHTML = `<div class="banner">收工！${esc(win)} 赢了</div>` +
       '<div class="slips">' + r.rows.map((row, i) => `<div class="slip"><h3>${esc(T.company)} · 收购清单<br>第 ${i + 1} 名 · ${esc(row.name)}</h3>` +
         row.lines.map(l => `<div class="r"><span>${esc(l[0])}</span><span>${l[1] ? '+' + l[1] : 0}</span></div>`).join('') +
-        `<div class="r"><span>装备件数</span><span>${row.gear}</span></div><div class="r total"><span>合计</span><span>${row.pts} ${esc(T.currency)}</span></div></div>`).join('') + '</div>' +
+        `<div class="r"><span>装备件数</span><span>${row.gear}</span></div><div class="r total"><span>合计</span><span><span class="pts-num" data-n="${row.pts}">${row.pts}</span> ${esc(T.currency)}</span></div></div>`).join('') + '</div>' +
       '<div class="row"><button class="primary" id="btnAgain" style="font-size:22px">再开一局</button><button class="ghost" id="btnLobby">回大厅（换人）</button></div>';
     $('btnAgain').onclick = () => { freshGame(); G.startGame(state); lastLogLen = 0; update(); };
     $('btnLobby').onclick = () => { freshGame(); update(); };

@@ -125,7 +125,7 @@
     const price = c.price || c.cost;
     const afford = opts.me ? short(opts.me, price) === 0 : null;
     return `<div class="gcard${c.special ? ' special' : ''}${opts.sel ? ' sel' : ''}${afford ? ' ok' : ''}" style="--fc:${G.FISH_COLOR[c.kind]}" ${opts.attr || ''}>
-      <div class="g-top"><span class="g-pts">${c.pts || ''}</span><span class="g-kind" title="永久算 1 条${esc(G.FISH_NAME[c.kind])}">${fish(c.kind, 44)}</span></div>
+      <div class="g-top">${c.pts ? `<span class="g-pts pts-num" data-n="${c.pts}">${c.pts}</span>` : '<span></span>'}<span class="g-kind" title="永久算 1 条${esc(G.FISH_NAME[c.kind])}">${fish(c.kind, 44)}</span></div>
       <div class="g-art">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ''}</div>
       <div class="g-name">${esc(c.name)}</div>
       ${cost(price, opts.me)}
@@ -145,7 +145,7 @@
       <div class="b-art">${STICKER[b.id] ? `<img class="stk-img" src="${esc(STICKER[b.id])}" alt="">` : ''}</div>
       <div class="b-name">${esc(b.name)}</div>
       ${cost(b.cost, opts.me)}
-      <div class="b-rew">${b.next != null ? `下一个 +${b.next}` : `+${b.pts}`}${b.by.length ? ` · 已被 ${b.by.length} 人打` : ''}</div>
+      <div class="b-rew">${b.next != null ? `<small>下一个</small><span class="pts-num" data-n="+${b.next}">+${b.next}</span>` : `<span class="pts-num" data-n="+${b.pts}">+${b.pts}</span>`}${b.by.length ? `<small>已被 ${b.by.length} 人打</small>` : ''}</div>
       ${done ? '<span class="g-sale">你打过了</span>' : ''}
     </div>`;
   }
