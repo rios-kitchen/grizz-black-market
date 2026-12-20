@@ -6,7 +6,12 @@
   'use strict';
   const PREFIX = 'grizznight-v1-';
   const TOPIC = 'grizznight/v1/';
-  const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  const BROKERS = [
+    { name: 'shiftr', url: 'wss://public.cloud.shiftr.io', username: 'public', password: 'public' }, // 标准 443 端口，最不容易被挡
+    { name: 'EMQX', url: 'wss://broker.emqx.io:8084/mqtt' },
+    { name: 'HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' },
+  ];
+  const brokerOpts = (b, extra) => Object.assign({ clientId: 'gn_' + rid(), clean: true, keepalive: 30, reconnectPeriod: 3000 }, b.username ? { username: b.username, password: b.password } : {}, extra);
   const DIRECT_TIMEOUT = 6000;
   const params = new URLSearchParams(location.search);
   const LOCAL = params.get('local') === '1';
@@ -36,11 +41,11 @@
 
     // 直连
     const conns = new Map();
-    let peer = null;
+    let peer = null, peerOk = '连接中';
     function openPeer() {
       if (!window.Peer) return;
       peer = new Peer(PREFIX + code.toLowerCase());
-      peer.on('open', () => { fireReady(); startRelay(); });
+      peer.on('open', () => { peerOk = 'ok'; report(); fireReady(); startRelay(); });
       peer.on('connection', (conn) => {
         const id = 'p:' + conn.connectionId;
         conn.on('open', () => conns.set(id, conn));
@@ -51,21 +56,27 @@
       peer.on('error', (err) => {
         if (err.type === 'unavailable-id' && !relayStarted) { peer.destroy(); code = makeCode(); openPeer(); return; }
         if (err.type === 'peer-unavailable') return;
+        if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) { peerOk = '出错'; report(); }
         console.warn('PeerJS', err);
       });
       peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
     }
 
     // 中转
-    const relays = []; // { client, ok }
+    const relays = [];
+    const relayState = {};
+    const report = () => handlers.onStatus && handlers.onStatus({ direct: peerOk, relays: Object.assign({}, relayState), players: relayClients.size + conns.size });
     const relayClients = new Map(); // id -> { broker, last }
     function startRelay() {
       if (relayStarted || !window.mqtt) return;
       relayStarted = true;
-      BROKERS.forEach((url, bi) => {
-        const client = mqtt.connect(url, { clientId: 'gnh_' + rid(), clean: true, connectTimeout: 8000, reconnectPeriod: 3000, keepalive: 30 });
+      BROKERS.forEach((b, bi) => {
+        const client = mqtt.connect(b.url, brokerOpts(b, { connectTimeout: 8000 }));
         relays[bi] = client;
-        client.on('connect', () => { client.subscribe(TOPIC + code + '/h', { qos: 1 }); fireReady(); });
+        relayState[b.name] = '连接中';
+        report();
+        client.on('connect', () => { client.subscribe(TOPIC + code + '/h', { qos: 1 }); relayState[b.name] = 'ok'; report(); fireReady(); });
+        client.on('offline', () => { relayState[b.name] = '断开'; report(); });
         client.on('message', (topic, payload) => {
           const m = dec(payload); if (!m || !m.from || !m.msg) return;
           const id = 'm:' + m.from;
@@ -73,7 +84,7 @@
           relayClients.set(id, { broker: bi, last: Date.now() });
           if (m.msg.t !== 'ping') handlers.onMessage(id, m.msg);
         });
-        client.on('error', (e) => console.warn('MQTT', url, e && e.message));
+        client.on('error', (e) => { relayState[b.name] = '出错'; report(); console.warn('MQTT', b.url, e && e.message); });
       });
       // 30 秒没心跳当作离开
       setInterval(() => {
@@ -133,14 +144,15 @@
       if (bi >= BROKERS.length) { handlers.onError && handlers.onError('中转服务器也连不上，稍后刷新再试'); return; }
       status('直连不通，改用中转服务器……');
       const hostTopic = TOPIC + code + '/h';
-      const client = mqtt.connect(BROKERS[bi], { clientId: 'gnc_' + rid(), clean: true, connectTimeout: 7000, reconnectPeriod: 3000, keepalive: 30,
-        will: { topic: hostTopic, payload: enc({ from: me, msg: { t: 'bye' } }), qos: 0, retain: false } });
+      status(`直连不通，改用中转服务器（${BROKERS[bi].name}）……`);
+      const client = mqtt.connect(BROKERS[bi].url, brokerOpts(BROKERS[bi], { connectTimeout: 7000,
+        will: { topic: hostTopic, payload: enc({ from: me, msg: { t: 'bye' } }), qos: 0, retain: false } }));
       let opened = false;
       const fail = setTimeout(() => { if (!opened) { client.end(true); useRelay(bi + 1); } }, 9000);
       client.on('connect', () => {
         client.subscribe(TOPIC + code + '/c/' + me, { qos: 0 }, () => {
           if (opened) return;
-          opened = true; clearTimeout(fail); mode = 'relay'; relay = { client, hostTopic };
+          opened = true; clearTimeout(fail); mode = 'relay'; relay = { client, hostTopic, name: BROKERS[bi].name };
           handlers.onOpen();
           setInterval(() => { if (client.connected) client.publish(hostTopic, enc({ from: me, msg: { t: 'ping' } })); }, 10000);
         });
@@ -157,6 +169,7 @@
         else if (mode === 'relay' && relay && relay.client.connected) relay.client.publish(relay.hostTopic, enc({ from: me, msg }), { qos: 1 });
       },
       get mode() { return mode; },
+      get relayName() { return relay ? relay.name : ''; },
     };
   }
 

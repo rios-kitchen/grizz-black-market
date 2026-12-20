@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>熊先生的夜班 · 主屏幕</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -55,6 +55,7 @@
         <div class="code" id="lCode">····</div>
         <div id="qr" style="background:#fff;padding:8px;display:inline-block;border-radius:8px;margin:8px 0"></div>
         <div class="muted" style="word-break:break-all;font-size:13px" id="lUrl"></div>
+        <div class="muted" id="lNet" style="font-size:13px;margin-top:6px"></div>
         <div class="muted" id="lWarn" style="color:var(--yellow);font-size:13px"></div>
       </div>
       <div>
@@ -77,9 +78,9 @@
 <div class="overlay hidden" id="ovWave"><div class="card center" id="ovWaveBody"></div></div>
 <div class="overlay hidden" id="ovNight"><div class="card" id="ovNightBody"></div></div>
 
-<script src="js/game.js"></script>
-<script src="js/net.js"></script>
-<script src="js/render.js"></script>
-<script src="js/host.js"></script>
+<script src="js/game.js?v=3"></script>
+<script src="js/net.js?v=3"></script>
+<script src="js/render.js?v=3"></script>
+<script src="js/host.js?v=3"></script>
 </body>
 </html>

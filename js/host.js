@@ -4,6 +4,12 @@
   const G = Grizz, B = Board, $ = (id) => document.getElementById(id);
   const esc = B.esc;
   let state = G.createGame();
+  let netStatus = null;
+  function renderNet() {
+    const el = document.getElementById('lNet'); if (!el || !netStatus) return;
+    const ic = (v) => v === 'ok' ? '✅' : v === '连接中' ? '⏳' : '❌';
+    el.textContent = '线路：直连 ' + ic(netStatus.direct) + '　中转 ' + Object.entries(netStatus.relays).map(([k, v]) => k + ' ' + ic(v)).join('　');
+  }
   let code = null, net = null;
   const clients = new Map(); // connId -> { cid, name }
   let deadline = null, paused = false, pausedLeft = 0, pendingResolve = null, reportTimer = null;
@@ -39,6 +45,7 @@
       sendAll(); renderAll();
     },
     onError(t) { $('lWarn').textContent = t; },
+    onStatus(st) { netStatus = st; renderNet(); },
   });
 
   function uniqueName(n) { let name = n, i = 2; while (state.players.some(p => p.name === name)) name = n + i++; return name; }
