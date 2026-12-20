@@ -30,6 +30,7 @@
         if (m.t === 'error') { $('joinMsg').textContent = m.text; }
       },
       onClose() { $('joinMsg').textContent = '连接断了，正在重连……'; },
+      onStatus(t) { $('joinMsg').textContent = t; },
       onError(t) { $('joinMsg').textContent = t; $('btnJoin').disabled = false; },
     });
     // 重连后重新报到
@@ -107,7 +108,7 @@
       return;
     }
     // planning
-    const hdr = `<div class="hdr"><div><b>第${view.kingWave ? '隐藏' : view.wave}波 · ${view.round}/${view.roundsPerWave}回合</b><br><small class="muted">${esc(view.eventName)} · ${view.kingWave ? '打倒大块头' : `🥚 ${view.delivered}/${view.quota}`}</small></div><div class="timer" id="pTimer">--</div></div>`;
+    const hdr = `<div class="hdr"><div><b>第${view.kingWave ? '隐藏' : view.wave}波 · ${view.round}/${view.roundsPerWave}回合</b><br><small class="muted">${esc(view.eventName)} · ${view.kingWave ? '打倒大块头' : `🥚 ${view.delivered}/${view.quota}`} · ${conn && conn.mode === 'relay' ? '中转' : '直连'}</small></div><div class="timer" id="pTimer">--</div></div>`;
     if (!p) {
       root.innerHTML = hdr + '<div class="card">本局已经开始了，你现在是观众。下一晚开局前再加入。</div><div class="board-wrap" id="pbw"><div class="board" id="pboard"></div></div>';
       fitAndRender(null);

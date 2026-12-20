@@ -1,15 +1,25 @@
-/* 联网层：默认用 PeerJS（浏览器点对点），加 ?local=1 时改用同一浏览器内的 BroadcastChannel，方便单机测试 */
+/* 联网层
+ * 1. 先试 PeerJS（浏览器点对点直连）
+ * 2. 直连几秒没成功（比如手机流量），自动改用公共 MQTT 中转服务器（WebSocket，任何网络都能通）
+ * 主机同时监听这两条路。加 ?local=1 时改用同一浏览器内的 BroadcastChannel，方便单机测试。 */
 (function (root) {
   'use strict';
   const PREFIX = 'grizznight-v1-';
+  const TOPIC = 'grizznight/v1/';
+  const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  const DIRECT_TIMEOUT = 6000;
   const params = new URLSearchParams(location.search);
   const LOCAL = params.get('local') === '1';
+  const FORCE_RELAY = params.get('relay') === '1';
 
   function makeCode() {
     const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
     let c = ''; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)];
     return c;
   }
+  const rid = () => Math.random().toString(36).slice(2, 10);
+  const enc = (o) => JSON.stringify(o);
+  const dec = (b) => { try { return JSON.parse(typeof b === 'string' ? b : new TextDecoder().decode(b)); } catch (e) { return null; } };
 
   // ---------- 主机 ----------
   function host(handlers) {
@@ -21,54 +31,133 @@
       setTimeout(() => handlers.onReady(code), 0);
       return { send(id, msg) { bc.postMessage({ to: id, msg }); }, local: true };
     }
+    let code = makeCode(), readyFired = false, relayStarted = false;
+    const fireReady = () => { if (!readyFired) { readyFired = true; handlers.onReady(code); } };
+
+    // 直连
     const conns = new Map();
-    let peer, code;
-    function open() {
-      code = makeCode();
+    let peer = null;
+    function openPeer() {
+      if (!window.Peer) return;
       peer = new Peer(PREFIX + code.toLowerCase());
-      peer.on('open', () => handlers.onReady(code));
+      peer.on('open', () => { fireReady(); startRelay(); });
       peer.on('connection', (conn) => {
-        conn.on('open', () => { conns.set(conn.connectionId, conn); });
-        conn.on('data', (d) => { conns.set(conn.connectionId, conn); handlers.onMessage(conn.connectionId, typeof d === 'string' ? JSON.parse(d) : d); });
-        conn.on('close', () => { conns.delete(conn.connectionId); handlers.onLeave(conn.connectionId); });
-        conn.on('error', () => { conns.delete(conn.connectionId); handlers.onLeave(conn.connectionId); });
+        const id = 'p:' + conn.connectionId;
+        conn.on('open', () => conns.set(id, conn));
+        conn.on('data', (d) => { conns.set(id, conn); const m = typeof d === 'string' ? dec(d) : d; if (m) handlers.onMessage(id, m); });
+        const gone = () => { if (conns.delete(id)) handlers.onLeave(id); };
+        conn.on('close', gone); conn.on('error', gone);
       });
       peer.on('error', (err) => {
-        if (err.type === 'unavailable-id') { peer.destroy(); open(); return; }
-        handlers.onError && handlers.onError('联网出错：' + (err.type || err.message));
+        if (err.type === 'unavailable-id' && !relayStarted) { peer.destroy(); code = makeCode(); openPeer(); return; }
+        if (err.type === 'peer-unavailable') return;
+        console.warn('PeerJS', err);
       });
       peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
     }
-    open();
-    return { send(id, msg) { const c = conns.get(id); if (c && c.open) c.send(msg); }, local: false };
+
+    // 中转
+    const relays = []; // { client, ok }
+    const relayClients = new Map(); // id -> { broker, last }
+    function startRelay() {
+      if (relayStarted || !window.mqtt) return;
+      relayStarted = true;
+      BROKERS.forEach((url, bi) => {
+        const client = mqtt.connect(url, { clientId: 'gnh_' + rid(), clean: true, connectTimeout: 8000, reconnectPeriod: 3000, keepalive: 30 });
+        relays[bi] = client;
+        client.on('connect', () => { client.subscribe(TOPIC + code + '/h', { qos: 1 }); fireReady(); });
+        client.on('message', (topic, payload) => {
+          const m = dec(payload); if (!m || !m.from || !m.msg) return;
+          const id = 'm:' + m.from;
+          if (m.msg.t === 'bye') { if (relayClients.delete(id)) handlers.onLeave(id); return; }
+          relayClients.set(id, { broker: bi, last: Date.now() });
+          if (m.msg.t !== 'ping') handlers.onMessage(id, m.msg);
+        });
+        client.on('error', (e) => console.warn('MQTT', url, e && e.message));
+      });
+      // 30 秒没心跳当作离开
+      setInterval(() => {
+        const now = Date.now();
+        for (const [id, c] of relayClients) if (now - c.last > 30000) { relayClients.delete(id); handlers.onLeave(id); }
+      }, 5000);
+    }
+
+    if (FORCE_RELAY || !window.Peer) startRelay();
+    else { openPeer(); setTimeout(startRelay, 5000); }
+    if (!window.Peer && !window.mqtt) setTimeout(() => handlers.onError && handlers.onError('联网组件没加载出来，检查一下网络后刷新'), 3000);
+
+    return {
+      send(id, msg) {
+        if (id.startsWith('p:')) { const c = conns.get(id); if (c && c.open) c.send(msg); return; }
+        const rc = relayClients.get(id); if (!rc) return;
+        const client = relays[rc.broker]; if (client && client.connected) client.publish(TOPIC + code + '/c/' + id.slice(2), enc(msg), { qos: 0 });
+      },
+      local: false,
+    };
   }
 
   // ---------- 玩家 ----------
   function join(code, handlers) {
-    // handlers: onOpen(), onMessage(msg), onClose(), onError(text)
+    // handlers: onOpen(), onMessage(msg), onClose(), onError(text), onStatus(text)
     code = code.toUpperCase();
+    const status = (t) => handlers.onStatus && handlers.onStatus(t);
     if (LOCAL) {
-      const me = 'L' + Math.random().toString(36).slice(2, 9);
+      const me = 'L' + rid();
       const bc = new BroadcastChannel(PREFIX + code);
       bc.onmessage = (ev) => { const m = ev.data; if (m && m.to === me) handlers.onMessage(m.msg); };
       window.addEventListener('beforeunload', () => bc.postMessage({ from: me, msg: { t: 'bye' } }));
       setTimeout(() => handlers.onOpen(), 0);
       return { send(msg) { bc.postMessage({ from: me, msg }); } };
     }
-    let conn = null, closed = false;
-    const peer = new Peer();
-    function connect() {
-      conn = peer.connect(PREFIX + code.toLowerCase(), { reliable: true, serialization: 'json' });
-      conn.on('open', () => handlers.onOpen());
-      conn.on('data', (d) => handlers.onMessage(typeof d === 'string' ? JSON.parse(d) : d));
-      conn.on('close', () => { handlers.onClose && handlers.onClose(); if (!closed) setTimeout(connect, 2500); });
+    let mode = null; // 'direct' | 'relay'
+    let conn = null, peer = null, relay = null;
+    const me = rid();
+
+    function tryDirect() {
+      if (!window.Peer) return useRelay();
+      status('正在直连主机……');
+      peer = new Peer();
+      const timer = setTimeout(() => { if (!mode) { try { peer.destroy(); } catch (e) {} useRelay(); } }, DIRECT_TIMEOUT);
+      peer.on('open', () => {
+        conn = peer.connect(PREFIX + code.toLowerCase(), { reliable: true, serialization: 'json' });
+        conn.on('open', () => { if (mode) return; mode = 'direct'; clearTimeout(timer); handlers.onOpen(); });
+        conn.on('data', (d) => { const m = typeof d === 'string' ? dec(d) : d; if (m) handlers.onMessage(m); });
+        conn.on('close', () => { if (mode === 'direct') { handlers.onClose && handlers.onClose(); mode = null; useRelay(); } });
+      });
+      peer.on('error', (err) => { if (!mode) { clearTimeout(timer); try { peer.destroy(); } catch (e) {} useRelay(); } });
     }
-    peer.on('open', connect);
-    peer.on('error', (err) => {
-      if (err.type === 'peer-unavailable') { handlers.onError && handlers.onError('找不到房间 ' + code + '，检查一下房间码，或者主机还没开房'); setTimeout(connect, 3000); return; }
-      handlers.onError && handlers.onError('联网出错：' + (err.type || err.message));
-    });
-    return { send(msg) { if (conn && conn.open) conn.send(msg); } };
+
+    function useRelay(bi) {
+      if (mode === 'relay' || !window.mqtt) { if (!window.mqtt) handlers.onError && handlers.onError('连不上：联网组件没加载出来，刷新试试'); return; }
+      bi = bi || 0;
+      if (bi >= BROKERS.length) { handlers.onError && handlers.onError('中转服务器也连不上，稍后刷新再试'); return; }
+      status('直连不通，改用中转服务器……');
+      const hostTopic = TOPIC + code + '/h';
+      const client = mqtt.connect(BROKERS[bi], { clientId: 'gnc_' + rid(), clean: true, connectTimeout: 7000, reconnectPeriod: 3000, keepalive: 30,
+        will: { topic: hostTopic, payload: enc({ from: me, msg: { t: 'bye' } }), qos: 0, retain: false } });
+      let opened = false;
+      const fail = setTimeout(() => { if (!opened) { client.end(true); useRelay(bi + 1); } }, 9000);
+      client.on('connect', () => {
+        client.subscribe(TOPIC + code + '/c/' + me, { qos: 0 }, () => {
+          if (opened) return;
+          opened = true; clearTimeout(fail); mode = 'relay'; relay = { client, hostTopic };
+          handlers.onOpen();
+          setInterval(() => { if (client.connected) client.publish(hostTopic, enc({ from: me, msg: { t: 'ping' } })); }, 10000);
+        });
+      });
+      client.on('message', (t, payload) => { const m = dec(payload); if (m) handlers.onMessage(m); });
+      client.on('offline', () => { if (opened) handlers.onClose && handlers.onClose(); });
+      client.on('reconnect', () => { if (opened) status('正在重连中转服务器……'); });
+    }
+
+    if (FORCE_RELAY) useRelay(); else tryDirect();
+    return {
+      send(msg) {
+        if (mode === 'direct' && conn && conn.open) conn.send(msg);
+        else if (mode === 'relay' && relay && relay.client.connected) relay.client.publish(relay.hostTopic, enc({ from: me, msg }), { qos: 1 });
+      },
+      get mode() { return mode; },
+    };
   }
 
   root.Net = { host, join, LOCAL, makeCode };
