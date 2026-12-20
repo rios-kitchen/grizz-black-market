@@ -278,9 +278,9 @@ a { color: var(--lime); }
 .dc { display: inline-flex; align-items: center; gap: 2px; background: var(--fc, var(--yellow)); color: var(--line); border: 2px solid var(--line); border-radius: 999px; padding: 0 6px 0 0; }
 .dc b { font-family: var(--num); font-weight: 400; font-size: 15px; }
 .dc i { font-style: normal; font-size: 12px; font-family: var(--num); background: var(--line); color: #fff; border-radius: 999px; padding: 0 5px; margin-left: 2px; }
-.market .report { top: auto; bottom: 18px; font-size: 19px; line-height: 1.4; min-width: 60%; max-width: 94%; pointer-events: none; opacity: .96; } /* 叠在渔网和头目上，不挡传送带；5 秒后消失 */
-.market .report .old { opacity: .6; font-size: 16px; }
-.market .report .new { font-size: 22px; }
+.market .report { top: auto; bottom: 90px; font-size: 19px; line-height: 1.4; min-width: 86%; max-width: 94%; padding: 18px 32px; border-width: 5px; border-radius: 22px; pointer-events: none; opacity: .96; } /* 叠在渔网和头目上半部分，不挡传送带；5 秒后消失 */
+.market .report .old { opacity: .55; font-size: 24px; }
+.market .report .new { font-size: 38px; line-height: 1.25; }
 
 /* 手机 */
 .me-card.now { box-shadow: 0 0 0 4px var(--lime), 4px 7px 0 4px rgba(6, 3, 14, .55); }
