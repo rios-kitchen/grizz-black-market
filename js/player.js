@@ -173,7 +173,7 @@
         }
       }
       if (sel.type === 'cooler') { const c = p.cooler[sel.i]; if (!c) { sel = null; return actionBar(p, o); } head = `${esc(c.name)}（后备箱）`; detail = B.lackText(p, c.cost); btns = `<button class="primary" data-go="buyCooler" ${dis(o && o.buyCooler.includes(sel.i))}>收购</button>`; }
-      if (sel.type === 'boss') { const b = view.bosses[sel.i]; head = `${esc(b.name)} · <span class="pts-num" data-n="+${b.next}">+${b.next}</span> 分`; detail = b.by.includes(me) ? '你已经打过这只了' : B.lackText(p, b.cost); btns = `<button class="primary" data-go="boss" ${dis(o && o.bosses.includes(sel.i))}>讨伐</button>`; }
+      if (sel.type === 'boss') { const b = view.bosses[sel.i]; head = `${esc(b.name)} · <span class="pts-num" data-n="+${b.next}">+${b.next}</span> 分`; detail = b.by.includes(me) ? '你已经打过这只了' : B.lackText(p, b.cost) + (b.after != null ? `<br><small class="muted">这一轮已经有人打过，这一轮打还是 +${b.next}，下一轮降到 +${b.after}</small>` : ''); btns = `<button class="primary" data-go="boss" ${dis(o && o.bosses.includes(sel.i))}>讨伐</button>`; }
       if (sel.type === 'king') { head = `${esc(view.king.name)} · <span class="pts-num" data-n="+${view.king.pts}">+${view.king.pts}</span> 分`; detail = B.lackText(p, view.king.cost) + '<br><small class="muted">打倒后这一轮打完，这一波就结束</small>'; btns = `<button class="primary" data-go="king" ${dis(o && o.king)}>讨伐</button>`; }
     }
     return `<div class="actbar"><div class="ab-head">${msg ? esc(msg) : head}</div>${detail ? `<div class="ab-detail">${detail}</div>` : ''}<div class="row">${btns}</div></div>`;

@@ -11,7 +11,8 @@
  *     捞网：拿走一整张网（3 条鱼），网从鱼袋补满
  *     收购：从传送带或自己的后备箱买一件装备（先用折扣，再用鱼，不够用金蛋）
  *     预留：把传送带上一件装备放进后备箱（最多 2 件，不会被转走），顺手从任意网里拿 1 条鱼
- *     讨伐：付鱼打一只头目（折扣也能用）。每只头目每人只能打一次，越早打奖励越高
+ *     讨伐：付鱼打一只头目（折扣也能用）。每只头目每人只能打一次。奖励 4/3/2/2/1/1：
+ *           同一轮里打同一只头目的人分数一样，之后每过一轮有人打过，奖励降一级
  * - 手里最多 10 条鱼（金蛋也算），多了要放回鱼袋。
  * - 有人到 12 分，鲑鱼之王出现（只能被打一次，5 分）。
  * - 有人到 16 分或打倒鲑鱼之王，打完这一轮这一波就结束。
@@ -141,7 +142,7 @@
     for (let i = 0; i < BELT; i++) s.belt.unshift(s.deck.shift()); // 第 1 格是最新的
     s.nets = [];
     for (let i = 0; i < (n <= 3 ? 3 : 4); i++) s.nets.push(draw(s, NET_SIZE));
-    s.bosses = BOSSES.map(b => ({ id: b.id, cost: Object.assign({}, b.cost), by: [] }));
+    s.bosses = BOSSES.map(b => ({ id: b.id, cost: Object.assign({}, b.cost), by: [], rounds: [], got: {} })); // rounds：每次被打是第几轮；got：每人拿了几分
     s.king = { active: false, by: null };
     s.players.forEach(p => { p.fish = { small: 0, chum: 0, cohock: 0, steel: 0, egg: 0 }; p.gear = []; p.cooler = []; p.pts = 0; p.turns = 0; p.eggAge = []; });
     s.start = 0; // 每波都按 s.players 的顺序行动
@@ -197,6 +198,12 @@
     const d = discounts(p); let miss = 0;
     for (const f of FISH) miss += Math.max(0, (cost[f] || 0) - d[f] - p.fish[f]);
     return Math.max(0, miss - p.fish.egg);
+  }
+  // 头目奖励：看之前有几轮有人打过它（这一轮打的不算），每有一轮降一级；ahead=1 表示算下一轮的
+  function bossReward(s, b, ahead) {
+    const now = s.round + (ahead || 0);
+    const step = new Set(b.rounds.filter(r => r < now)).size;
+    return BOSS_REWARD[Math.min(step, BOSS_REWARD.length - 1)];
   }
   function payFish(s, p, pay) {
     for (const f in pay) { p.fish[f] -= pay[f]; for (let i = 0; i < pay[f]; i++) s.bag.push(f); }
@@ -281,8 +288,8 @@
       const b = s.bosses[a.i]; if (!b || b.by.includes(p.id)) return false;
       const pay = payPlan(p, b.cost); if (!pay) return false;
       payFish(s, p, pay);
-      const pts = BOSS_REWARD[Math.min(b.by.length, BOSS_REWARD.length - 1)];
-      b.by.push(p.id); p.pts += pts;
+      const pts = bossReward(s, b);
+      b.by.push(p.id); b.rounds.push(s.round); b.got[p.id] = pts; p.pts += pts;
       addLog(s, `${p.name} 讨伐了 ${BOSS_NAME[b.id]}！+${pts} 分。`, true);
     } else if (a.type === 'king') {
       if (!s.king.active || s.king.by) return false;
@@ -328,7 +335,7 @@
     if (s.wave < WAVES) {
       s.phase = 'waveEnd';
       s.waveResult = { wave: s.wave, rows: rank.map(p => ({ id: p.id, name: p.name, pts: p.total, gear: p.gearTotal,
-        lines: [['本波装备', p.gear.reduce((t, c) => t + c.pts, 0)], ['本波讨伐头目', s.bosses.reduce((t, b) => { const i = b.by.indexOf(p.id); return t + (i < 0 ? 0 : BOSS_REWARD[Math.min(i, BOSS_REWARD.length - 1)]); }, 0)], ['本波' + BOSS_NAME.king, s.king.by === p.id ? KING.pts : 0], ['前几波累计', p.total - p.pts]] })) };
+        lines: [['本波装备', p.gear.reduce((t, c) => t + c.pts, 0)], ['本波讨伐头目', s.bosses.reduce((t, b) => t + (b.got[p.id] || 0), 0)], ['本波' + BOSS_NAME.king, s.king.by === p.id ? KING.pts : 0], ['前几波累计', p.total - p.pts]] })) };
       addLog(s, `第 ${s.wave} 波收工！累计领先：${rank[0].name}（${rank[0].total} 分）。`, true);
       return;
     }
@@ -415,7 +422,7 @@
     if (s.phase !== 'lobby') {
       v.belt = s.belt.map((c, i) => c ? Object.assign({}, c, { price: priceAt(c, i), sale: i >= SALE_FROM }) : null);
       v.nets = s.nets; v.bag = s.bag.length; v.deck = s.deck.length;
-      v.bosses = s.bosses.map(b => ({ id: b.id, name: BOSS_NAME[b.id], cost: b.cost, by: b.by, next: BOSS_REWARD[Math.min(b.by.length, BOSS_REWARD.length - 1)] }));
+      v.bosses = s.bosses.map(b => ({ id: b.id, name: BOSS_NAME[b.id], cost: b.cost, by: b.by, next: bossReward(s, b), after: b.rounds.includes(s.round) ? bossReward(s, b, 1) : null }));
       v.king = { active: s.king.active, by: s.king.by, cost: KING.cost, pts: KING.pts, name: BOSS_NAME.king };
     }
     if (pid) v.me = pid, v.opts = options(s, pid);

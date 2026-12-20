@@ -145,7 +145,7 @@
       <div class="b-art">${STICKER[b.id] ? `<img class="stk-img" src="${esc(STICKER[b.id])}" alt="">` : ''}</div>
       <div class="b-name">${esc(b.name)}</div>
       ${cost(b.cost, opts.me)}
-      <div class="b-rew">${b.next != null ? `<small>下一个</small><span class="pts-num" data-n="+${b.next}">+${b.next}</span>` : `<span class="pts-num" data-n="+${b.pts}">+${b.pts}</span>`}${b.by.length ? `<small>已被 ${b.by.length} 人打</small>` : ''}</div>
+      <div class="b-rew">${b.next != null ? `<small>这一轮打</small><span class="pts-num" data-n="+${b.next}">+${b.next}</span>${b.after != null ? `<small>下一轮 +${b.after}</small>` : ''}` : `<span class="pts-num" data-n="+${b.pts}">+${b.pts}</span>`}${b.by.length ? `<small>已被 ${b.by.length} 人打</small>` : ''}</div>
       ${done ? '<span class="g-sale">你打过了</span>' : ''}
     </div>`;
   }
