@@ -1,4 +1,4 @@
-/* 墨潮夜班 — 游戏核心逻辑（无 DOM，主机浏览器运行，也可用 node 测试）
+/* 熊先生夜班 — 游戏核心逻辑（无 DOM，主机浏览器运行，也可用 node 测试）
  * 地图是六边形格子：pointy-top，奇数行右移半格（odd-r offset），x=列 y=行 */
 (function (root) {
   'use strict';
@@ -84,7 +84,7 @@
   }
   Object.keys(ENEMY).forEach(k => { ENEMY[k].name = NAMES[k] || ENEMY[k].name; });
   Object.keys(WEAPONS).forEach(k => { if (SKIN.weaponNames && SKIN.weaponNames[k]) WEAPONS[k].name = SKIN.weaponNames[k]; WEAPONS[k].desc = tr(WEAPONS[k].desc); });
-  Object.keys(BEAR_WEAPONS).forEach(k => { BEAR_WEAPONS[k].name = TEXT.special + WEAPONS[k].name; BEAR_WEAPONS[k].desc = tr(BEAR_WEAPONS[k].desc); BEAR_WEAPONS[k].attacks.forEach(a => { a.label = tr(a.label); }); });
+  Object.keys(BEAR_WEAPONS).forEach(k => { BEAR_WEAPONS[k].name = (SKIN.specialWeaponNames && SKIN.specialWeaponNames[k]) || (TEXT.special + WEAPONS[k].name); BEAR_WEAPONS[k].desc = tr(BEAR_WEAPONS[k].desc); BEAR_WEAPONS[k].attacks.forEach(a => { a.label = tr(a.label); }); });
 
   const EVENTS = { normal: '普通夜班', high: '涨潮', low: '退潮', fog: '雾夜', glow: '萤火虫夜', king: tr('隐藏头目：潮王') };
 
@@ -160,10 +160,19 @@
     };
   }
 
-  function addPlayer(s, id, name) {
+  const KINDS = ['squid', 'octo']; // 鱿鱼 / 章鱼
+  // 给新玩家随机挑一个还没人用的颜色（最多 12 人，调色板正好 12 色）
+  function randomColor(s) {
+    const used = new Set(s.players.map(p => p.color));
+    const free = PLAYER_COLORS.filter(c => !used.has(c));
+    if (free.length) return free[Math.floor(Math.random() * free.length)];
+    return 'hsl(' + Math.floor(Math.random() * 360) + ',75%,58%)';
+  }
+  function addPlayer(s, id, name, kind, color) {
     if (s.players.find(p => p.id === id)) return;
     const i = s.players.length;
-    s.players.push({ id, name: name || ('打工仔' + (i + 1)), color: PLAYER_COLORS[i % PLAYER_COLORS.length],
+    const taken = color && s.players.some(p => p.color === color);
+    s.players.push({ id, name: name || ('打工仔' + (i + 1)), kind: KINDS.includes(kind) ? kind : 'squid', color: color && !taken ? color : randomColor(s),
       x: 0, y: 0, hp: 2, downed: false, carrying: false, weapon: { cls: 'shooter', bear: false }, subUsed: false, specialsLeft: 2,
       charged: false, stats: { eggs: 0, revives: 0, downs: 0, kills: 0, idle: 0, bearLoss: 0 } });
   }
@@ -592,7 +601,7 @@
       const a = o.action; const wp = weaponOf(p); const t = a.target;
       switch (a.id) {
         case 'shield': s.shields.push({ x: p.x, y: p.y, used: false, name: p.name }); report.push(`${p.name} 撑开了伞`); break;
-        case 'charge': p.charged = true; report.push(`${p.name} 的加特林蓄力完成`); break;
+        case 'charge': p.charged = true; report.push(`${p.name} 的旋转枪蓄力完成`); break;
         case 'special':
           if (p.specialsLeft > 0) { p.specialsLeft--; report.push(`${p.name} 放出大招·墨汁台风！`, ); dealDamage(s, { tiles: tilesInRange(s, p.x, p.y, 2), dmg: 2, src: p.id, special: true, from: [p.x, p.y] }, report); }
           break;
@@ -729,7 +738,7 @@
       phase: s.phase, wave: s.wave, maxWaves: s.maxWaves, round: s.round, roundsPerWave: s.roundsPerWave,
       event: s.event, eventName: EVENTS[s.event], quota: s.quota, delivered: s.delivered, kingWave: s.kingWave, nextIsKing: !!s.nextIsKing,
       fog: vis ? [...vis] : null,
-      players: s.players.map(p => ({ id: p.id, name: p.name, color: p.color, x: p.x, y: p.y, hp: p.hp, downed: p.downed, carrying: p.carrying,
+      players: s.players.map(p => ({ id: p.id, name: p.name, kind: p.kind, color: p.color, x: p.x, y: p.y, hp: p.hp, downed: p.downed, carrying: p.carrying,
         weapon: p.weapon, weaponName: weaponOf(p).name, weaponIcon: weaponOf(p).icon, weaponDesc: weaponOf(p).desc,
         subUsed: p.subUsed, specialsLeft: p.specialsLeft, charged: p.charged, ready: !!(s.orders && s.orders[p.id]), glow: s.glowTarget === p.id })),
       enemies, eggs, ink,
@@ -739,7 +748,7 @@
     };
   }
 
-  const api = { W, H, BASKET, ROCKS, WEAPONS, BEAR_WEAPONS, ENEMY, EVENTS,
+  const api = { KINDS, W, H, BASKET, ROCKS, WEAPONS, BEAR_WEAPONS, ENEMY, EVENTS,
     createGame, addPlayer, removePlayer, startNight, startWave, nextWave, submitOrder, resolveRound,
     legalMoves, actionOptions, viewFor, cheb, key, scaling, hexDist, neighbors, step, AX, TEXT, tr };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

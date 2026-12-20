@@ -1,4 +1,4 @@
-/* 墨潮夜班 — 手机手柄：显示私人视野、选择移动和动作、提交 */
+/* 熊先生夜班 — 手机手柄：显示私人视野、选择移动和动作、提交 */
 (function () {
   'use strict';
   const G = Grizz, B = Board, $ = (id) => document.getElementById(id), esc = B.esc;
@@ -9,13 +9,29 @@
   if (!cid) { cid = 'c' + Math.random().toString(36).slice(2, 10); store.set('grizz-cid', cid, true); }
 
   const T = G.TEXT;
-  document.title = T.title + ' · 手柄';
+  const SOLO = Net.SOLO; // 单人模式：嵌在主屏幕里的操作面板
+  if (SOLO) {
+    document.body.classList.add('solo');
+    $('codeRow').classList.add('hidden');
+    $('joinHint').textContent = '单人模式：起个名字，选好鱿鱼还是章鱼，就开始上夜班。';
+    $('btnJoin').textContent = '开始上夜班';
+  }
+  document.title = T.title + (SOLO ? ' · 单人' : ' · 手柄');
   document.querySelectorAll('[data-title]').forEach(e => { e.firstChild.textContent = T.title; });
   let conn = null, view = null, me = null, leftAt = 0, paused = false, stamp = '';
   let sel = { move: null, action: null, target: null, mode: 'move' }, submitted = false;
 
   $('inCode').value = (params.get('room') || store.get('grizz-room', true) || '').toUpperCase();
   $('inName').value = store.get('grizz-name') || '';
+  // 选择当鱿鱼还是章鱼
+  let kind = G.KINDS.includes(store.get('grizz-kind')) ? store.get('grizz-kind') : 'squid';
+  const KIND_LABEL = { squid: '鱿鱼', octo: '章鱼' };
+  function drawKindPick() {
+    $('kindPick').innerHTML = G.KINDS.map(k => `<button type="button" class="kbtn${k === kind ? ' on' : ''}" data-kind="${k}" aria-pressed="${k === kind}">${B.avatar(k, '#c8f53d', 52, $('inName').value)}<span>${KIND_LABEL[k]}</span></button>`).join('');
+  }
+  $('kindPick').onclick = (ev) => { const b = ev.target.closest('[data-kind]'); if (!b || $('btnJoin').disabled) return; kind = b.dataset.kind; drawKindPick(); };
+  drawKindPick();
+  $('inName').addEventListener('input', drawKindPick); // 头像上跟着显示名字缩写
   $('btnJoin').onclick = doJoin;
   if (params.get('auto') === '1' && $('inCode').value && $('inName').value) doJoin();
 
@@ -23,11 +39,11 @@
     const code = $('inCode').value.trim().toUpperCase(), name = $('inName').value.trim();
     if (code.length !== 4) { $('joinMsg').textContent = '房间码是 4 个字母'; return; }
     if (!name) { $('joinMsg').textContent = '起个名字吧'; return; }
-    store.set('grizz-name', name); store.set('grizz-room', code, true);
+    store.set('grizz-name', name); store.set('grizz-kind', kind); store.set('grizz-room', code, true);
     $('joinMsg').textContent = '连接中……';
     $('btnJoin').disabled = true;
     conn = Net.join(code, {
-      onOpen() { conn.send({ t: 'join', cid, name }); $('joinMsg').textContent = '已连上，等待主机回应……'; },
+      onOpen() { conn.send({ t: 'join', cid, name, kind }); $('joinMsg').textContent = '已连上，等待主机回应……'; },
       onMessage(m) {
         if (m.t === 'state') { onState(m); }
         if (m.t === 'error') { $('joinMsg').textContent = m.text; }
@@ -37,7 +53,7 @@
       onError(t) { $('joinMsg').textContent = t; $('btnJoin').disabled = false; },
     });
     // 重连后重新报到
-    setInterval(() => { if (!view && conn) conn.send({ t: 'join', cid, name }); }, 3000);
+    setInterval(() => { if (!view && conn) conn.send({ t: 'join', cid, name, kind }); }, 3000);
   }
 
   function onState(m) {
@@ -96,7 +112,7 @@
     if (!view) return;
     const p = myself();
     if (view.phase === 'lobby') {
-      root.innerHTML = `<div class="card center"><div class="logo" style="font-size:34px">${esc(T.title)}</div><p><span class="sticker">已加入</span></p><p>等主机开始夜班……</p><div class="plist">${view.players.map(q => `<div class="prow"><span class="dot" style="--c:${q.color}"><span>${esc(q.name[0])}</span></span><span class="nm">${esc(q.name)}${q.id === me ? '（你）' : ''}</span><span></span></div>`).join('')}</div></div>`;
+      root.innerHTML = `<div class="card center"><div class="logo" style="font-size:34px">${esc(T.title)}</div><p><span class="sticker">已加入</span></p><p>等主机开始夜班……</p><div class="plist">${view.players.map(q => `<div class="prow">${B.avatar(q.kind, q.color, 40, q.name)}<span class="nm">${esc(q.name)}${q.id === me ? '（你）' : ''}</span><span></span></div>`).join('')}</div></div>`;
       return;
     }
     if (view.phase === 'nightEnd' && view.result) {
@@ -120,7 +136,7 @@
     const wcard = `<div class="card wcard${p.weapon.bear ? ' special' : ''}"><div>${B.weaponIcon(p.weapon.cls, p.weapon.bear, 64)}</div><div><span class="wn">${esc(p.weaponName)}</span>${p.weapon.bear ? ' <span class="sticker" style="font-size:13px">${esc(T.special)}</span>' : ''}<br><small class="muted">${esc(p.weaponDesc)}</small>
       <div class="chips">${p.downed ? '<span class="chip warn">倒地中</span>' : `<span class="chip${p.hp === 1 ? ' warn' : ''}">血量 ${p.hp}/2</span>`}${p.carrying ? `<span class="chip ok">${B.icon('egg', 14)} 拿着金蛋</span>` : ''}${p.weapon.bear ? '<span class="chip">无炸弹 · 倒地扣蛋</span>' : (p.subUsed ? '<span class="chip">炸弹已用</span>' : '<span class="chip ok">炸弹可用</span>')}<span class="chip">大招 ×${p.specialsLeft}</span>${p.charged ? '<span class="chip ok">已蓄力</span>' : ''}${p.glow ? '<span class="chip warn">萤火虫在追你！</span>' : ''}</div></div></div>`;
     let step;
-    if (submitted) step = '已提交，等其他人。想改就直接重新选。';
+    if (submitted) step = SOLO ? '已提交，结算中……' : '已提交，等其他人。想改就直接重新选。';
     else if (p.downed) step = '你倒下了！喊队友来救你（他要贴着你才能救）。可以漂 1 格。';
     else if (sel.mode === 'move') step = '1 · 点蓝点选择移动位置（点自己＝原地不动）';
     else if (sel.mode === 'action') step = '2 · 选一个动作';
@@ -146,7 +162,7 @@
       if (sel.mode === 'target') { const o = options().find(o => o.id === sel.action); if (o && o.targets) o.targets.forEach(t => hl.set(t[0] + ',' + t[1], 'hl-target')); }
       if (sel.target) hl.set(sel.target[0] + ',' + sel.target[1], 'sel-target');
     }
-    B.render($('pboard'), view, { meId: me, highlights: hl, onTile });
+    B.render($('pboard'), view, { meId: me, highlights: hl, onTile, noTag: true }); // 手机屏幕小，头像只显示武器
     const t = document.getElementById('pTimer');
     if (t) { const s = Math.max(0, Math.ceil((leftAt - Date.now()) / 1000)); t.textContent = paused ? 'II' : s; }
   }

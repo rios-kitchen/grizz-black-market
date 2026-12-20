@@ -1,4 +1,4 @@
-/* 墨潮夜班 — 六边形棋盘 SVG 渲染（主屏幕和手机共用），全部图形为原创矢量图 */
+/* 熊先生夜班 — 六边形棋盘 SVG 渲染（主屏幕和手机共用；贴纸涂鸦风） */
 (function (root) {
   'use strict';
   const G = root.Grizz;
@@ -7,7 +7,7 @@
   const cx = (x, y) => HW * (x + 0.5 * (y & 1)) + HW / 2;
   const cy = (x, y) => R + 1.5 * R * y;
   const hexPts = (r) => { const p = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); p.push((r * Math.cos(a)).toFixed(1) + ',' + (r * Math.sin(a)).toFixed(1)); } return p.join(' '); };
-  const HEX = hexPts(R - 1.5), HEX_IN = hexPts(R - 6);
+  const HEX = hexPts(R - 1.5), HEX_IN = hexPts(R - 6), HEX_SHEET = hexPts(R + 7);
   const INK = '#ff5c2b';
 
   function rnd(seed) { let t = (seed * 2654435761) >>> 0 || 1; return () => { t ^= t << 13; t ^= t >>> 17; t ^= t << 5; return ((t >>> 0) % 10000) / 10000; }; }
@@ -19,8 +19,27 @@
     }
     let drops = '';
     for (let i = 0; i < 2; i++) { const a = f() * 6.28, dd = r * (1.05 + f() * 0.25); drops += `<circle cx="${(Math.cos(a) * dd).toFixed(1)}" cy="${(Math.sin(a) * dd).toFixed(1)}" r="${(2 + f() * 3).toFixed(1)}"/>`; }
-    return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><path d="${d}Z" stroke-linejoin="round"/>${drops}</g>`;
+    const hx = -r * 0.28, hy = -r * 0.3; // 墨汁表面的高光，让它看起来湿亮
+    return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><path d="${d}Z" stroke-linejoin="round"/>${drops}` +
+      `<ellipse cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" rx="${(r * 0.22).toFixed(1)}" ry="${(r * 0.12).toFixed(1)}" transform="rotate(-30 ${hx.toFixed(1)} ${hy.toFixed(1)})" fill="#fff" opacity=".45"/></g>`;
   }
+
+  // ---------- 地面上的随手涂鸦（贴纸涂鸦风格的装饰，按格子位置固定，不随机跳动） ----------
+  const DOODLES = [
+    '<path d="M-10,-4 Q-5,-12 0,-4 T10,-4" />',                                   // 波浪线
+    '<path d="M-7,-7 L7,7 M7,-7 L-7,7" />',                                        // 叉
+    '<path d="M0,-9 L2.6,-2.6 L9,-2 L4,2.4 L5.6,9 L0,5.4 L-5.6,9 L-4,2.4 L-9,-2 L-2.6,-2.6Z" />', // 星
+    '<path d="M-10,4 L6,-6 M6,-6 L0,-7 M6,-6 L4,0" />',                            // 箭头
+    '<circle r="6" /><circle r="1.5" />',                                        // 圈
+    '<path d="M-9,0 C-9,-9 9,-9 9,0 C9,6 -3,6 -3,0 C-3,-3 3,-3 3,0" />',          // 螺旋
+  ];
+  const doodleAt = (x, y, X, Y) => {
+    const f = rnd(x * 97 + y * 13 + 5);
+    if (f() > 0.3) return '';
+    const d = DOODLES[Math.floor(f() * DOODLES.length)], col = ['#fff', '#c8f53d', '#33d6ff', '#ff5c2b'][Math.floor(f() * 4)];
+    const dx = (f() - 0.5) * 30, dy = (f() - 0.5) * 30, rot = Math.floor(f() * 360);
+    return `<g transform="translate(${(X + dx).toFixed(1)},${(Y + dy).toFixed(1)}) rotate(${rot})" stroke="${col}">${d}</g>`;
+  };
 
   // ---------- 原创图形（symbol，坐标系 -50..50） ----------
   const fishBody = (fill, belly, extra) => `
@@ -71,8 +90,11 @@
   const DEFS = `<defs>
     ${Object.entries(SYMBOLS).map(([k, v]) => `<symbol id="s-${k}" viewBox="-50 -50 100 100" overflow="visible">${v}</symbol>`).join('')}
     <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="rgba(255,46,99,.28)"/><rect width="5" height="10" fill="rgba(255,46,99,.6)"/></pattern>
-    <pattern id="waves" width="28" height="16" patternUnits="userSpaceOnUse"><rect width="28" height="16" fill="#0b3550"/><path d="M0,10 Q7,4 14,10 T28,10" stroke="#1a5a7e" stroke-width="3" fill="none"/></pattern>
-    <radialGradient id="land" cx=".35" cy=".3"><stop offset="0" stop-color="#3a2d5c"/><stop offset="1" stop-color="#271c42"/></radialGradient>
+    <pattern id="waves" width="32" height="18" patternUnits="userSpaceOnUse"><rect width="32" height="18" fill="#1479a0"/><path d="M0,11 Q8,4 16,11 T32,11" stroke="#fff" stroke-opacity=".45" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="25" cy="4" r="1.6" fill="#fff" fill-opacity=".5"/></pattern>
+    <pattern id="asphalt" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#30264f"/><circle cx="3" cy="3" r="1.4" fill="#3c3066"/><circle cx="9" cy="9" r="1.4" fill="#3c3066"/></pattern>
+    <pattern id="rockhatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="9" height="9" fill="#1f1833"/><path d="M0,0 L0,9" stroke="#2c2348" stroke-width="3"/></pattern>
+    <pattern id="caution" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="16" height="16" fill="#ffd43b"/><rect width="8" height="16" fill="#1d1432"/></pattern>
+    <pattern id="scribble" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)"><rect width="14" height="14" fill="#08050f"/><path d="M0,7 Q3.5,3 7,7 T14,7" stroke="#151024" stroke-width="2" fill="none"/></pattern>
   </defs>`;
   const IMG = ((root.SKIN || {}).images) || {};
   const imgFor = (id) => (typeof IMG[id] === 'string' && IMG[id]) ? IMG[id] : '';
@@ -81,6 +103,52 @@
     if (src) return `<image href="${esc(src)}" class="stk" x="${(x - size / 2).toFixed(1)}" y="${(y - size / 2).toFixed(1)}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet"/>`;
     return `<use href="#s-${id}" x="${(x - size / 2).toFixed(1)}" y="${(y - size / 2).toFixed(1)}" width="${size}" height="${size}" ${extra || ''}/>`;
   };
+
+  // ---------- 玩家头像：鱿鱼 / 章鱼形状的边框，里面填玩家颜色和名字缩写 ----------
+  // 坐标以 (0,0) 为中心，大约占 -42..36 的范围。先画一圈白色边框，再填玩家颜色，最后写字。
+  // 底边的一排小圆波浪（从右往左画 4 个向下鼓的半圆）
+  const SCALLOP = (w, y) => { let d = '', step = (2 * w) / 4; for (let i = 1; i <= 4; i++) d += ` A${(step * 0.7).toFixed(1)},${(step * 0.7).toFixed(1)} 0 0 1 ${(w - step * i).toFixed(1)},${y}`; return d; }; // 半径大于半宽，波浪浅一些
+  const AV = {
+    squid: { // 斯普拉遁鱿鱼灯：尖顶 + 两侧短鳍 + 直身 + 波浪底边
+      body: 'M0,-42 Q4,-42 8,-38 L36,-13 Q39,-8 34,-7 L29,-7 L29,24' + SCALLOP(29, 24) + ' L-29,-7 L-34,-7 Q-39,-8 -36,-13 L-8,-38 Q-4,-42 0,-42Z',
+      text: [0, 8], icon: [-1, 66], // 武器图标中心 y 和边长，和对局 HUD 的鱿鱼灯差不多的占比
+    },
+    octo: { // 斯普拉遁章鱼灯：圆顶 + 直身 + 波浪底边
+      body: 'M29,24' + SCALLOP(29, 24) + ' L-29,-11 A29,29 0 0 1 29,-11Z',
+      text: [0, 1], icon: [-4, 64],
+    },
+  };
+  // 名字缩写：英文取单词首字母（最多 2 个），中文等取第一个字
+  function abbr(name) {
+    const n = String(name || '').trim();
+    if (!n) return '?';
+    if (/^[A-Za-z0-9]/.test(n)) {
+      const w = n.split(/[\s._-]+/).filter(Boolean);
+      return (w.length > 1 ? w[0][0] + w[1][0] : w[0][0]).toUpperCase();
+    }
+    return Array.from(n)[0];
+  }
+  // weapon 有值时（对局中）：中间画武器图标，名字缩写挪到右下角的小圆标签里；noTag = 不画标签（手机上用）
+  function avatarShape(kind, name, weapon, noTag) {
+    const a = AV[kind] || AV.squid;
+    const t = abbr(name), two = Array.from(t).length > 1;
+    let g = `<g class="av"><path d="${a.body}" class="ol"/><path d="${a.body}" class="b"/>`;
+    if (weapon && weapon.cls) {
+      const src = (weapon.bear && (IMG.specialWeapons || {})[weapon.cls]) || (IMG.weapons || {})[weapon.cls];
+      const [cy, sz] = a.icon;
+      g += src ? `<image href="${esc(src)}" x="${-sz / 2}" y="${cy - sz / 2}" width="${sz}" height="${sz}" preserveAspectRatio="xMidYMid meet"/>`
+               : `<g class="av-w" transform="translate(0,${cy}) scale(${(sz / 80).toFixed(2)})">${WICON[weapon.cls] || ''}</g>`;
+      if (!noTag) g += `<g transform="translate(25,24)"><circle r="16" class="av-tag"/><text class="av-t" font-size="${two ? 15 : 20}" dy=".36em">${esc(t)}</text></g>`;
+    } else {
+      g += `<text x="${a.text[0]}" y="${a.text[1]}" class="av-t" font-size="${two ? 26 : 34}" dy=".36em">${esc(t)}</text>`;
+    }
+    return g + '</g>';
+  }
+  // 列表和选择按钮里用的小头像
+  function avatar(kind, color, size, name) {
+    size = size || 34;
+    return `<svg class="pl av-ic" viewBox="-44 -46 88 88" width="${size}" height="${size}" style="--pc:${esc(color)}" aria-hidden="true">${avatarShape(kind, name)}</svg>`;
+  }
 
   // ---------- 武器图标 ----------
   const WICON = {
@@ -114,15 +182,17 @@
     const isRock = (x, y) => v.rocks.some(r => r[0] === x && r[1] === y);
     const VW = HW * (W + 0.5), VH = R * (1.5 * H + 0.5);
     const at = (x, y) => `translate(${cx(x, y).toFixed(1)},${cy(x, y).toFixed(1)})`;
-    let tiles = '', ink = '', hazards = '', hl = '', things = '', top = '';
+    let sheet = '', tiles = '', doodles = '', ink = '', hazards = '', hl = '', things = '', top = '';
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const X = cx(x, y), Y = cy(x, y);
       const water = x < v.waterCols, basket = v.basket.x === x && v.basket.y === y, rock = isRock(x, y);
       const cls = !seen(x, y) ? 'fog' : water ? 'water' : basket ? 'basket' : rock ? 'rock' : 'land';
+      sheet += `<polygon points="${HEX_SHEET}" transform="${at(x, y)}"/>`;
       tiles += `<polygon class="hx ${cls}" points="${HEX}" transform="${at(x, y)}"/>`;
       if (!seen(x, y)) continue;
+      if (cls === 'land') doodles += doodleAt(x, y, X, Y);
       if (rock) things += use('rock', X, Y, 62);
-      if (basket) things += use('basket', X, Y, 68);
+      if (basket) things += use('basket', X, Y - 8, 96); // 原版蛋篮又高又细，画大一点，往上冒出格子
     }
     for (const k in v.ink) { const [x, y] = k.split(',').map(Number); if (x >= v.waterCols) ink += blob(cx(x, y), cy(x, y), R * 0.62, x * 31 + y * 17 + 3); }
     for (const m of v.missiles) for (const [x, y] of [[m.x, m.y]].concat(G.neighbors(m.x, m.y))) if (x >= 0 && y >= 0 && x < W && y < H) hazards += `<polygon points="${HEX_IN}" transform="${at(x, y)}" fill="url(#hatch)"/>`;
@@ -171,15 +241,15 @@
         const X = X0 + offs[i][0], Y = Y0 + offs[i][1];
         let g = `<g transform="translate(${X.toFixed(1)},${Y.toFixed(1)}) scale(${sc})" style="--pc:${p.color}" class="pl${p.id === opts.meId ? ' me' : ''}${p.glow ? ' glow' : ''}">`;
         if (p.downed) g += `<g transform="scale(.6)">${SYMBOLS.ring}</g>`;
-        else g += `<path d="M0,-34 C14,-16 26,-4 26,10 A26,26 0 0 1 -26,10 C-26,-4 -14,-16 0,-34Z" class="drop"/><text y="19" class="ini">${esc(p.name.slice(0, 1))}</text>`;
+        else g += `<g transform="translate(0,-2) scale(.95)">${avatarShape(p.kind, p.name, p.weapon, opts.noTag)}</g>`;
         if (!p.downed) g += `<circle cx="-8" cy="40" r="5" class="pip${p.hp >= 1 ? ' on' : ''}"/><circle cx="8" cy="40" r="5" class="pip${p.hp >= 2 ? ' on' : ''}"/>`;
-        if (p.carrying) g += `<use href="#s-egg" x="10" y="2" width="22" height="22"/>`;
+        if (p.carrying) g += use('egg', 21, 13, 22); // 拿着蛋：用皮肤里的蛋图（没设就用内置矢量图）
         if (p.weapon.bear) g += `<use href="#s-star" x="-30" y="-34" width="20" height="20"/>`;
         top += g + '</g>';
       });
     }
-    el.innerHTML = `<svg class="board-svg" viewBox="0 0 ${VW.toFixed(0)} ${VH.toFixed(0)}" preserveAspectRatio="xMidYMid meet">${DEFS}
-      <g class="tiles">${tiles}</g><g class="ink" fill="${INK}">${ink}</g><g class="hz">${hazards}</g><g class="hl">${hl}</g><g class="things">${things}</g><g class="top">${top}</g></svg>`;
+    el.innerHTML = `<svg class="board-svg" viewBox="-12 -12 ${(VW + 26).toFixed(0)} ${(VH + 28).toFixed(0)}" preserveAspectRatio="xMidYMid meet">${DEFS}
+      <g class="sheet">${sheet}</g><g class="tiles">${tiles}</g><g class="doodles">${doodles}</g><g class="ink" fill="${INK}">${ink}</g><g class="hz">${hazards}</g><g class="hl">${hl}</g><g class="things">${things}</g><g class="top">${top}</g></svg>`;
     if (opts.onTile && !el._bound) {
       el._bound = true;
       el.addEventListener('click', (ev) => {
@@ -194,5 +264,5 @@
     el._onTile = opts.onTile;
   }
 
-  root.Board = { render, esc, weaponIcon, icon };
+  root.Board = { render, esc, weaponIcon, icon, avatar, abbr };
 })(window);

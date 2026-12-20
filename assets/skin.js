@@ -12,45 +12,62 @@
  * ============================================================ */
 window.SKIN = {
   text: {
-    title: '墨潮夜班',               // 游戏名
+    title: '熊先生夜班',               // 游戏名
     subtitle: 'NIGHT SHIFT · 合作打工桌游',
-    company: '墨潮打工社',           // 工资单抬头
-    boss: '社长',                   // 雇主的称呼
-    currency: '墨潮币',             // 工资单货币
-    special: '社长特供',            // 强化武器的前缀，例如“社长特供爆破枪”
+    company: '熊先生商会',           // 工资单抬头
+    boss: '熊先生',                 // 雇主的称呼
+    currency: '熊先生点数',             // 工资单货币
+    special: '熊先生印章',          // 强化武器的统称前缀（具体名字见下面的 specialWeaponNames）
     mob: '鱼兵',                    // 杂兵的统称
   },
 
   // 敌人名字
   names: {
-    small: '小鱼兵',
-    medium: '中鱼兵',
-    big: '大鱼兵',
-    steelhead: '引信鱼',   // 举炸弹的头目
-    scrapper: '盾壳鱼',    // 正面挡伤害的头目
-    eel: '长链鳗',         // 追人、只能打尾巴的头目
-    maws: '地鲨',          // 从地下冒出来的头目
-    flyfish: '导弹鱼',     // 发导弹的头目
-    king: '潮王',          // 隐藏头目
+    small: '小鲑鱼',
+    medium: '鲑鱼',
+    big: '大胖鱼',
+    steelhead: '炸弹鱼',   // 举炸弹的头目
+    scrapper: '铁板鱼',    // 正面挡伤害的头目
+    eel: '蛇鱼',         // 追人、只能打尾巴的头目
+    maws: '鼹鼠鱼',          // 从地下冒出来的头目
+    flyfish: '垫肩飞鱼',     // 发导弹的头目
+    king: '鲑鱼之王',          // 隐藏头目
   },
 
   // 武器名字（想改哪个就填哪个，留空用默认名）
+  // 普通武器只显示种类名（斯普拉遁官方简体中文叫法）；图片用每类一把代表武器的图
   weaponNames: {
-    shooter: '', roller: '', charger: '', slosher: '', splatling: '', dualies: '',
-    brella: '', blaster: '', brush: '', stringer: '', splatana: '',
+    shooter: '射击枪', roller: '滚筒', charger: '蓄力狙击枪', slosher: '泼桶',
+    splatling: '旋转枪', dualies: '机动枪', brella: '防空伞', blaster: '爆破枪',
+    brush: '画笔', stringer: '猎鱼弓', splatana: '刮水刀',
+  },
+
+  // 熊先生武器（强化武器）用完整的官方名，留空 = “前缀 + 上面的种类名”
+  specialWeaponNames: {
+    blaster: '熊先生印章爆破枪', charger: '熊先生印章狙击枪', slosher: '熊先生印章泼桶',
+    brella: '熊先生印章防空伞', dualies: '熊先生印章机动枪', splatana: '熊先生印章刮水刀',
   },
 
   // 贴纸图片路径（留空 = 用内置矢量图）
   images: {
-    small: '', medium: '', big: '',
-    steelhead: '', scrapper: '', maws: '', flyfish: '', king: '',
-    eelHead: '', eelBody: '', eelTail: '',
-    egg: '', basket: '', rock: '', bomb: '',
+    small: 'assets/img/smallfry.png', medium: 'assets/img/chum.png', big: 'assets/img/cohock.png',
+    steelhead: 'assets/img/steelhead.png', scrapper: 'assets/img/scrapper.png', maws: 'assets/img/maws.png',
+    flyfish: 'assets/img/flyfish.png', king: 'assets/img/the-salmonarch.png',
+    eelHead: 'assets/img/steel-eel.png', eelBody: '', eelTail: '',
+    egg: 'assets/img/golden-egg.png', basket: 'assets/img/egg-basket.png', rock: '', bomb: 'assets/img/splat-bomb.png',
     weapons: {
-      shooter: '', roller: '', charger: '', slosher: '', splatling: '', dualies: '',
-      brella: '', blaster: '', brush: '', stringer: '', splatana: '',
+      shooter: 'assets/img/weapons/shooter.png', roller: 'assets/img/weapons/roller.png',
+      charger: 'assets/img/weapons/charger.png', slosher: 'assets/img/weapons/slosher.png',
+      splatling: 'assets/img/weapons/splatling.png', dualies: 'assets/img/weapons/dualies.png',
+      brella: 'assets/img/weapons/brella.png', blaster: 'assets/img/weapons/blaster.png',
+      brush: 'assets/img/weapons/brush.png', stringer: 'assets/img/weapons/stringer.png',
+      splatana: 'assets/img/weapons/splatana.png',
     },
-    // 强化（特供）武器的图，留空就用上面对应普通武器的图
-    specialWeapons: { blaster: '', charger: '', slosher: '', brella: '', dualies: '', splatana: '' },
+    // 熊先生武器的图，留空就用上面对应普通武器的图
+    specialWeapons: {
+      blaster: 'assets/img/weapons/grizzco-blaster.png', charger: 'assets/img/weapons/grizzco-charger.png',
+      slosher: 'assets/img/weapons/grizzco-slosher.png', brella: 'assets/img/weapons/grizzco-brella.png',
+      dualies: 'assets/img/weapons/grizzco-dualies.png', splatana: 'assets/img/weapons/grizzco-splatana.png',
+    },
   },
 };

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>墨潮夜班 · 主屏幕</title>
+<title>熊先生夜班 · 主屏幕</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=25">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -19,8 +19,8 @@
       <div class="stat"><small>回合</small><b id="sRound">-</b></div>
       <div class="stat eggs"><small>金蛋</small><b id="sEggs">-</b></div>
       <div class="stat event"><small>今夜状况</small><b id="sEvent">-</b></div>
-      <div class="stat"><small>房间码</small><b id="sCode">----</b></div>
-      <div class="timer-big" id="sTimer">--</div>
+      <div class="stat no-solo"><small>房间码</small><b id="sCode">----</b></div>
+      <div class="timer-big no-solo" id="sTimer">--</div>
     </div>
     <div class="board-wrap" id="boardWrap">
       <div class="board" id="board"></div>
@@ -29,14 +29,14 @@
     <div class="legend" id="legend"></div>
   </div>
   <div class="side">
-    <div class="card">
+    <div class="card no-solo">
       <h3>打工仔</h3>
       <div class="plist" id="plist"></div>
     </div>
     <div class="card row">
-      <button class="ghost" id="btnPause">暂停</button>
-      <button class="ghost" id="btnNow">立即结算</button>
-      <button class="ghost" id="btnJoinSelf">我也要玩</button>
+      <button class="ghost no-solo" id="btnPause">暂停</button>
+      <button class="ghost no-solo" id="btnNow">立即结算</button>
+      <button class="ghost no-solo" id="btnJoinSelf">我也要玩</button>
       <button class="ghost" id="btnQuit">结束本局</button>
     </div>
     <div class="card logbox" id="log"></div>
@@ -45,7 +45,7 @@
 
 <div class="overlay" id="ovLobby">
   <div class="card">
-    <div class="logo" data-title>墨潮夜班<small id="subT">NIGHT SHIFT · 合作打工桌游</small></div>
+    <div class="logo" data-title>熊先生夜班<small id="subT">NIGHT SHIFT · 合作打工桌游</small></div>
     <div class="lobby">
       <div>
         <span class="sticker">房间码</span>
@@ -77,10 +77,10 @@
 <div class="overlay hidden" id="ovWave"><div class="card center" id="ovWaveBody"></div></div>
 <div class="overlay hidden" id="ovNight"><div class="card" id="ovNightBody"></div></div>
 
-<script src="assets/skin.js?v=5"></script>
-<script src="js/game.js?v=5"></script>
-<script src="js/net.js?v=5"></script>
-<script src="js/render.js?v=5"></script>
-<script src="js/host.js?v=5"></script>
+<script src="assets/skin.js?v=25"></script>
+<script src="js/game.js?v=25"></script>
+<script src="js/net.js?v=25"></script>
+<script src="js/render.js?v=25"></script>
+<script src="js/host.js?v=25"></script>
 </body>
 </html>

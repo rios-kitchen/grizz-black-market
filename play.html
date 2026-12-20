@@ -3,29 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>墨潮夜班 · 手柄</title>
+<title>熊先生夜班 · 手柄</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=25">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
 </head>
 <body>
 <div class="phone" id="app">
   <div class="card" id="joinBox">
-    <div class="logo" data-title style="font-size:38px">墨潮夜班<small>NIGHT SHIFT</small></div>
-    <p class="muted" style="margin-top:18px">输入主屏幕上的房间码和你的名字</p>
-    <p><input id="inCode" placeholder="房间码" maxlength="4" style="width:100%;text-transform:uppercase;font-family:var(--num);font-size:30px;letter-spacing:8px;text-align:center"></p>
+    <div class="logo" data-title style="font-size:38px">熊先生夜班<small>NIGHT SHIFT</small></div>
+    <p class="muted" style="margin-top:18px" id="joinHint">输入主屏幕上的房间码和你的名字</p>
+    <p id="codeRow"><input id="inCode" placeholder="房间码" maxlength="4" style="width:100%;text-transform:uppercase;font-family:var(--num);font-size:30px;letter-spacing:8px;text-align:center"></p>
     <p><input id="inName" placeholder="你的名字（最多10字）" maxlength="10" style="width:100%"></p>
+    <p class="muted" style="margin-bottom:6px">你想当</p>
+    <div class="kindpick" id="kindPick" role="group" aria-label="选择鱿鱼或章鱼"></div>
     <button class="primary" id="btnJoin" style="width:100%;font-size:22px">加入夜班</button>
     <p class="muted" id="joinMsg"></p>
   </div>
   <div id="game" class="hidden" style="display:flex;flex-direction:column;gap:10px"></div>
 </div>
-<script src="assets/skin.js?v=5"></script>
-<script src="js/game.js?v=5"></script>
-<script src="js/net.js?v=5"></script>
-<script src="js/render.js?v=5"></script>
-<script src="js/player.js?v=5"></script>
+<script src="assets/skin.js?v=25"></script>
+<script src="js/game.js?v=25"></script>
+<script src="js/net.js?v=25"></script>
+<script src="js/render.js?v=25"></script>
+<script src="js/player.js?v=25"></script>
 </body>
 </html>

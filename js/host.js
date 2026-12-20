@@ -1,4 +1,4 @@
-/* 墨潮夜班 — 主屏幕：运行游戏逻辑、收发消息、渲染公共画面 */
+/* 熊先生夜班 — 主屏幕：运行游戏逻辑、收发消息、渲染公共画面 */
 (function () {
   'use strict';
   const G = Grizz, B = Board, $ = (id) => document.getElementById(id);
@@ -12,21 +12,27 @@
   const clients = new Map(); // connId -> { cid, name }
   let deadline = null, paused = false, pausedLeft = 0, pendingResolve = null, reportTimer = null;
   const REPORT_MS = 3500;
+  const SOLO = Net.SOLO; // 单人模式：手柄嵌在主屏幕里，不限时，提交就结算
+  if (SOLO) document.body.classList.add('solo');
 
   function settings() { return { timer: +$('optTimer').value, rounds: +$('optRounds').value }; }
 
   // ---------- 联网 ----------
   net = Net.host({
-    onReady(c) { code = c; renderAll(); },
+    onReady(c) { code = c; if (SOLO) mountSolo(); renderAll(); },
     onMessage(id, m) {
       if (!m || !m.t) return;
       if (m.t === 'join') {
         const name = String(m.name || '').trim().slice(0, 10) || '打工仔';
+        const kind = G.KINDS.includes(m.kind) ? m.kind : 'squid';
         clients.set(id, { cid: m.cid, name });
-        if (state.phase === 'lobby' && !state.players.find(p => p.id === m.cid)) {
+        const known = state.players.find(p => p.id === m.cid);
+        if (known && state.phase === 'lobby') known.kind = kind;
+        if (state.phase === 'lobby' && !known) {
           if (state.players.length >= 12) net.send(id, { t: 'error', text: '房间满了（最多12人）' });
-          else G.addPlayer(state, m.cid, uniqueName(name));
+          else G.addPlayer(state, m.cid, uniqueName(name), kind);
         }
+        if (SOLO && state.phase === 'lobby' && state.players.length) { startNight(); return; } // 单人：报到就开工
         sendAll(); renderAll();
       } else if (m.t === 'order') {
         const c = clients.get(id); if (!c) return;
@@ -46,6 +52,15 @@
     onStatus(st) { netStatus = st; renderNet(); },
   });
 
+  // 单人模式：把手柄页嵌进棋盘区域
+  function mountSolo() {
+    const u = new URL('play.html', location.href);
+    u.search = ''; u.hash = '';
+    u.searchParams.set('room', code); u.searchParams.set('solo', '1');
+    const f = document.createElement('iframe');
+    f.className = 'solo-pad'; f.title = '操作面板'; f.src = u.toString();
+    $('boardWrap').appendChild(f);
+  }
   function uniqueName(n) { let name = n, i = 2; while (state.players.some(p => p.name === name)) name = n + i++; return name; }
   function online(pid) { return [...clients.values()].some(c => c.cid === pid); }
   function timeLeft() { return paused ? pausedLeft : deadline ? Math.max(0, deadline - Date.now()) : 0; }
@@ -58,11 +73,11 @@
   }
 
   // ---------- 流程 ----------
-  function startPlanningClock(extra) { deadline = Date.now() + settings().timer * 1000 + (extra || 0); paused = false; }
+  function startPlanningClock(extra) { deadline = SOLO ? null : Date.now() + settings().timer * 1000 + (extra || 0); paused = false; }
   function checkAllReady() {
     if (state.phase !== 'planning') return;
     const need = state.players.filter(p => online(p.id));
-    if (need.length && need.every(p => state.orders[p.id])) { clearTimeout(pendingResolve); pendingResolve = setTimeout(resolve, 900); }
+    if (need.length && need.every(p => state.orders[p.id])) { clearTimeout(pendingResolve); pendingResolve = setTimeout(resolve, SOLO ? 300 : 900); }
   }
   function resolve() {
     clearTimeout(pendingResolve);
@@ -88,7 +103,7 @@
   function freshGame() {
     const old = state.players;
     state = G.createGame();
-    old.filter(p => online(p.id)).forEach(p => G.addPlayer(state, p.id, p.name));
+    old.filter(p => online(p.id)).forEach(p => G.addPlayer(state, p.id, p.name, p.kind, p.color));
     deadline = null; paused = false;
   }
   function backToLobby() { freshGame(); sendAll(); renderAll(); }
@@ -101,7 +116,7 @@
     sendAll(); renderAll();
   };
   $('btnNow').onclick = () => resolve();
-  $('btnQuit').onclick = () => { if (confirm('结束本局，回到大厅？')) backToLobby(); };
+  $('btnQuit').onclick = () => { if (confirm(SOLO ? '结束本局，重新开始？' : '结束本局，回到大厅？')) { if (SOLO) location.reload(); else backToLobby(); } };
   const joinSelf = () => window.open(joinUrl(), '_blank');
   $('btnJoinSelf').onclick = joinSelf; $('btnJoinSelf2').onclick = joinSelf;
 
@@ -131,7 +146,7 @@
 
   let qrFor = null;
   function prow(p, right) {
-    return `<div class="prow"><span class="dot" style="--c:${p.color}"><span>${esc(p.name[0])}</span></span><span class="nm">${esc(p.name)}${right.sub ? `<br><small>${right.sub}</small>` : ''}</span>${right.tag || ''}</div>`;
+    return `<div class="prow">${B.avatar(p.kind, p.color, 40, p.name)}<span class="nm">${esc(p.name)}${right.sub ? `<br><small>${right.sub}</small>` : ''}</span>${right.tag || ''}</div>`;
   }
   function renderLobby() {
     $('lCode').textContent = code || '····';
@@ -162,7 +177,7 @@
   }
   function renderAll() {
     $('sCode').textContent = code || '----';
-    $('ovLobby').classList.toggle('hidden', state.phase !== 'lobby');
+    $('ovLobby').classList.toggle('hidden', SOLO || state.phase !== 'lobby');
     $('ovWave').classList.toggle('hidden', state.phase !== 'waveEnd');
     $('ovNight').classList.toggle('hidden', state.phase !== 'nightEnd');
     if (state.phase === 'lobby') { renderLobby(); return; }
@@ -189,9 +204,9 @@
       const r = state.result;
       $('ovNightBody').innerHTML = `<div class="banner${r.ok ? '' : ' bad'}">${r.ok ? '夜班完成，全员下班！' : '夜班失败……'}</div><p style="font-size:20px">完成 <span class="num">${r.cleared}</span> 波 · ${esc(r.rank)}</p>` +
         '<div class="slips">' + r.slips.map(slipHtml).join('') + '</div>' +
-        '<div class="row"><button class="primary" id="btnAgain" style="font-size:22px">再来一晚</button><button class="ghost" id="btnLobby">回大厅（换人）</button></div>';
+        '<div class="row"><button class="primary" id="btnAgain" style="font-size:22px">再来一晚</button>' + (SOLO ? '<button class="ghost" id="btnLobby">换个名字 / 角色</button>' : '<button class="ghost" id="btnLobby">回大厅（换人）</button>') + '</div>';
       $('btnAgain').onclick = playAgain;
-      $('btnLobby').onclick = backToLobby;
+      $('btnLobby').onclick = SOLO ? () => location.reload() : backToLobby;
     }
     renderTimer();
   }
