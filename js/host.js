@@ -1,4 +1,4 @@
-/* 熊先生收购站 — 主屏幕：运行规则、收发消息、画公共画面、替电脑玩家行动 */
+/* 熊先生黑市 — 主屏幕：运行规则、收发消息、画公共画面、替电脑玩家行动 */
 (function () {
   'use strict';
   const G = Grizz, B = Board, $ = (id) => document.getElementById(id);
@@ -14,7 +14,8 @@
   let code = null, netStatus = null, botTimer = null, reportTimer = null, lastLogLen = 0;
   const clients = new Map(); // connId -> { cid, name }
   const BOT_NAMES = ['小姬', '一号', '二号', '三号', '曼曼', '鬼福'];
-  const BOT_DELAY = 1400;
+  const BOT_DELAY = 2600; // 电脑玩家想一会儿再动，大家来得及看清上一步
+  const REPORT_MS = 8000; // 动态提示框停留时间
 
   // ---------- 联网 ----------
   const net = Net.host({
@@ -113,8 +114,9 @@
   }
   function renderNet() {
     const el = $('lNet'); if (!el || !netStatus) return;
-    const ic = (v) => v === 'ok' ? '通' : v === '连接中' ? '…' : '×';
-    el.textContent = '线路：直连 ' + ic(netStatus.direct) + '　中转 ' + Object.entries(netStatus.relays).map(([k, v]) => k + ' ' + ic(v)).join('　');
+    // 绿点＝通，红点＝断开或出错，黄点＝连接中等其他情况
+    const ic = (v) => { const c = v === 'ok' ? 'ok' : (v === '断开' || v === '出错') ? 'bad' : 'warn'; return `<span class="ndot ${c}" title="${esc(v)}"></span>`; };
+    el.innerHTML = '线路：直连 ' + ic(netStatus.direct) + '　中转 ' + Object.entries(netStatus.relays).map(([k, v]) => esc(k) + ' ' + ic(v)).join('　');
   }
   let qrFor = null;
   function prowLobby(p) {
@@ -137,18 +139,20 @@
   }
   function scoreRow(p, v) {
     const turn = v.turn === p.id;
-    const disc = G.FISH.map(f => `<span class="dc" style="--fc:${G.FISH_COLOR[f]}" title="${esc(G.FISH_NAME[f])}：装备 ${p.disc[f]}，手里 ${p.fish[f]}">${B.fish(f, 22)}<b>${p.disc[f]}</b><i>${p.fish[f]}</i></span>`).join('');
+    const disc = G.FISH.map(f => `<span class="dc" style="--fc:${G.FISH_COLOR[f]}" title="${esc(G.FISH_NAME[f])}：装备 ${p.disc[f]}，手里 ${p.fish[f]}">${B.fish(f, 32)}<b>${p.disc[f]}</b><i>${p.fish[f]}</i></span>`).join('');
     return `<div class="srow${turn ? ' now' : ''}">
       <div class="s-head">${B.avatar(p.kind, p.color, 38, p.name)}<span class="nm">${esc(p.name)}${p.bot ? ' <small>电脑</small>' : online(p.id) ? '' : ' <small>掉线</small>'}</span><span class="s-pts">${p.pts}</span></div>
-      <div class="s-disc">${disc}<span class="dc egg">${B.fish('egg', 22)}<i>${p.fish.egg}</i></span>${p.cooler.length ? `<span class="tag wait">冷藏 ${p.cooler.length}</span>` : ''}</div>
+      <div class="s-disc">${disc}<span class="dc egg">${B.fish('egg', 32)}<i>${p.fish.egg}</i></span>${p.cooler.length ? `<span class="tag wait">后备箱 ${p.cooler.length}</span>` : ''}</div>
     </div>`;
   }
-  function showReport(lines) {
-    if (!lines.length) return;
+  // 动态提示框：显示最近 3 条，最新的一条高亮，停留 8 秒
+  function showReport() {
+    const recent = state.log.slice(-3).map(l => l.text);
+    if (!recent.length) return;
     const el = $('report');
-    el.innerHTML = lines.slice(-3).map(esc).join('<br>');
+    el.innerHTML = recent.map((t, i) => `<div class="${i === recent.length - 1 ? 'new' : 'old'}">${esc(t)}</div>`).join('');
     el.classList.remove('hidden');
-    clearTimeout(reportTimer); reportTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    clearTimeout(reportTimer); reportTimer = setTimeout(() => el.classList.add('hidden'), REPORT_MS);
   }
   function renderAll() {
     $('sCode').textContent = code || '----';
@@ -161,7 +165,7 @@
     const tp = v.players.find(p => p.id === v.turn);
     $('sTurn').innerHTML = tp ? `${B.avatar(tp.kind, tp.color, 54, tp.name)}<span><small>轮到</small><b>${esc(tp.name)}</b></span>` : '';
     B.belt($('belt'), v);
-    $('nets').innerHTML = v.nets.map((n, i) => B.net(n, i)).join('');
+    $('nets').innerHTML = v.nets.map((n, i) => B.net(n, i, { size: v.nets.length > 3 ? 68 : 80 })).join('');
     $('bosses').innerHTML = v.bosses.map(b => B.boss(b)).join('') +
       (v.king.active ? B.boss({ id: 'king', name: v.king.name, cost: v.king.cost, by: v.king.by ? [v.king.by] : [], pts: v.king.pts, next: v.king.by ? null : v.king.pts })
         : `<div class="boss-c locked"><div class="b-name">${esc(v.king.name)}</div><small>有人到 ${G.KING_AT} 分才出现</small></div>`);
@@ -170,11 +174,34 @@
     $('log').innerHTML = v.log.slice().reverse().map(l => `<div class="${l.big ? 'big' : ''}">${esc(l.text)}</div>`).join('');
     // 新日志弹出来
     const all = state.log.map(l => l.text);
-    if (all.length > lastLogLen || state.phase === 'end') showReport(all.slice(lastLogLen));
+    if (all.length > lastLogLen || state.phase === 'end') showReport();
     lastLogLen = all.length;
     if (state.phase === 'end') renderEnd(v);
+    fitStage();
     placeSolo();
   }
+  // 主屏幕内容先按固定的设计宽度排版，再整体缩放到刚好放进窗口（像电视画面），不用滚动就能看到渔网和头目
+  // 排版宽度跟着窗口的宽高比走：窗口偏窄偏高时排得窄一些再放大，让棋盘尽量占满屏幕
+  const DESIGN_MIN = 760, DESIGN_MAX = 1100;
+  function fitStage() {
+    const fit = $('stageFit'), box = fit.parentElement;
+    const W = box.clientWidth, H = box.clientHeight;
+    if (W < 50 || H < 50) return; // 标签页在后台时量不准，等回到前台再算
+    let D = 1000, z = 1;
+    for (let k = 0; k < 3; k++) { // 量一下这个宽度下内容多高，按宽高比调整宽度，重复几次就稳定了
+      fit.style.width = D + 'px'; fit.style.zoom = 1;
+      const h = fit.scrollHeight;
+      z = Math.min(1.6, W / D, H / h);
+      const next = Math.round(Math.max(DESIGN_MIN, Math.min(DESIGN_MAX, W * h / H)));
+      if (Math.abs(next - D) < 10) break;
+      D = next;
+    }
+    fit.style.width = D + 'px'; fit.style.zoom = 1;
+    z = Math.min(1.6, W / D, H / fit.scrollHeight);
+    fit.style.zoom = (Math.floor(z * 100) / 100).toString();
+  }
+  window.addEventListener('resize', () => { if (state.phase !== 'lobby') fitStage(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && state.phase !== 'lobby') fitStage(); });
   function renderEnd(v) {
     const r = v.result;
     const win = r.winners.map(id => v.players.find(p => p.id === id).name).join('、');
@@ -186,6 +213,9 @@
     $('btnAgain').onclick = () => { freshGame(); G.startGame(state); lastLogLen = 0; update(); };
     $('btnLobby').onclick = () => { freshGame(); update(); };
   }
+  // 刷新主屏幕会让对局消失：先确认
+  Net.guardRefresh(() => state.phase === 'play' || (state.phase === 'lobby' && state.players.length > 0),
+    () => state.phase === 'play' ? '刷新会让当前对局消失，所有人都得重新开局。确定要刷新吗？' : '刷新会关掉这个房间，已经加入的人都要重新加入。确定要刷新吗？');
   window.GrizzHost = { get state() { return state; }, update }; // 调试用
   renderAll();
 })();

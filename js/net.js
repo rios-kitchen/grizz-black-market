@@ -174,5 +174,19 @@
     };
   }
 
-  root.Net = { host, join, LOCAL, SOLO, makeCode };
+  // 刷新保护：按 F5 / Ctrl+R / Cmd+R 时先弹窗说明后果；点浏览器的刷新按钮或关标签页时，浏览器会弹它自己的确认框
+  // active() 返回 true 时才拦；message 是弹窗里的说明
+  function guardRefresh(active, message, keysOnly) {
+    let ok = false;
+    window.addEventListener('keydown', (e) => {
+      const k = e.key && e.key.toLowerCase();
+      if (!(e.key === 'F5' || ((e.ctrlKey || e.metaKey) && k === 'r'))) return;
+      if (!active()) return;
+      e.preventDefault();
+      if (confirm(message())) { ok = true; (window.top || window).location.reload(); }
+    }, true);
+    if (!keysOnly) window.addEventListener('beforeunload', (e) => { if (ok || !active()) return; e.preventDefault(); e.returnValue = ''; });
+  }
+
+  root.Net = { host, join, LOCAL, SOLO, makeCode, guardRefresh };
 })(window);

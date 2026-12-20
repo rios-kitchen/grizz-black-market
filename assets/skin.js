@@ -12,8 +12,8 @@
  * ============================================================ */
 window.SKIN = {
   text: {
-    title: '熊先生收购站',             // 游戏名
-    subtitle: 'GRIZZCO FISH MARKET · 2–6 人收鱼桌游',
+    title: '熊先生黑市',             // 游戏名
+    subtitle: 'GRIZZCO BLACK MARKET · 2–6 人收鱼桌游',
     company: '熊先生商会',           // 工资单抬头
     boss: '熊先生',                 // 雇主的称呼
     currency: '分',                    // 结算单上的分数单位
@@ -34,19 +34,7 @@ window.SKIN = {
     king: '鲑鱼之王',          // 隐藏头目
   },
 
-  // 武器名字（想改哪个就填哪个，留空用默认名）
-  // 普通武器只显示种类名（斯普拉遁官方简体中文叫法）；图片用每类一把代表武器的图
-  weaponNames: {
-    shooter: '射击枪', roller: '滚筒', charger: '蓄力狙击枪', slosher: '泼桶',
-    splatling: '旋转枪', dualies: '机动枪', brella: '防空伞', blaster: '爆破枪',
-    brush: '画笔', stringer: '猎鱼弓', splatana: '刮水刀',
-  },
-
-  // 熊先生武器（强化武器）用完整的官方名，留空 = “前缀 + 上面的种类名”
-  specialWeaponNames: {
-    blaster: '熊先生印章爆破枪', charger: '熊先生印章狙击枪', slosher: '熊先生印章泼桶',
-    brella: '熊先生印章防空伞', dualies: '熊先生印章机动枪', splatana: '熊先生印章刮水刀',
-  },
+  // 武器（装备卡上的图和名字）在 assets/weapons.js 里
 
   // 贴纸图片路径（留空 = 用内置矢量图）
   images: {
@@ -55,19 +43,5 @@ window.SKIN = {
     flyfish: 'assets/img/flyfish.png', king: 'assets/img/the-salmonarch.png',
     eelHead: 'assets/img/steel-eel.png', eelBody: '', eelTail: '',
     egg: 'assets/img/golden-egg.png', basket: 'assets/img/egg-basket.png', rock: '', bomb: 'assets/img/splat-bomb.png',
-    weapons: {
-      shooter: 'assets/img/weapons/shooter.png', roller: 'assets/img/weapons/roller.png',
-      charger: 'assets/img/weapons/charger.png', slosher: 'assets/img/weapons/slosher.png',
-      splatling: 'assets/img/weapons/splatling.png', dualies: 'assets/img/weapons/dualies.png',
-      brella: 'assets/img/weapons/brella.png', blaster: 'assets/img/weapons/blaster.png',
-      brush: 'assets/img/weapons/brush.png', stringer: 'assets/img/weapons/stringer.png',
-      splatana: 'assets/img/weapons/splatana.png',
-    },
-    // 熊先生武器的图，留空就用上面对应普通武器的图
-    specialWeapons: {
-      blaster: 'assets/img/weapons/grizzco-blaster.png', charger: 'assets/img/weapons/grizzco-charger.png',
-      slosher: 'assets/img/weapons/grizzco-slosher.png', brella: 'assets/img/weapons/grizzco-brella.png',
-      dualies: 'assets/img/weapons/grizzco-dualies.png', splatana: 'assets/img/weapons/grizzco-splatana.png',
-    },
   },
 };

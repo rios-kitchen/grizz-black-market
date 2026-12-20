@@ -1,4 +1,4 @@
-/* 熊先生收购站 — 规则引擎（浏览器和 node 都能用）
+/* 熊先生黑市 — 规则引擎（浏览器和 node 都能用）
  *
  * 原创规则，2–6 人，轮流行动：
  * - 鱼有 4 种（小鲑鱼、鲑鱼、大胖鱼、炸弹鱼），金蛋是万能鱼。鱼都装在鱼袋里。
@@ -8,8 +8,8 @@
  * - 装备永久算作 1 条对应的鱼（折扣），有的还带熊先生点数。
  * - 每回合做一件事：
  *     捞网：拿走一整张网（3 条鱼），网从鱼袋补满
- *     收购：从传送带或自己的冷藏箱买一件装备（先用折扣，再用鱼，不够用金蛋）
- *     冷藏：把传送带上一件装备放进冷藏箱（最多 2 件，不会被转走），顺手从任意网里拿 1 条鱼
+ *     收购：从传送带或自己的后备箱买一件装备（先用折扣，再用鱼，不够用金蛋）
+ *     预留：把传送带上一件装备放进后备箱（最多 2 件，不会被转走），顺手从任意网里拿 1 条鱼
  *     讨伐：付鱼打一只头目（折扣也能用）。每只头目每人只能打一次，越早打奖励越高
  * - 手里最多 10 条鱼（金蛋也算），多了要放回鱼袋。
  * - 有人到 12 分，鲑鱼之王出现（只能被打一次，5 分）。
@@ -19,7 +19,7 @@
   const SKIN = root.SKIN || {};
   const NAMES = Object.assign({}, SKIN.names || {});
   const TEXT = Object.assign({
-    title: '熊先生收购站', subtitle: 'GRIZZCO FISH MARKET · 2–6 人收鱼桌游', company: '熊先生商会', boss: '熊先生', currency: '熊先生点数',
+    title: '熊先生黑市', subtitle: 'GRIZZCO BLACK MARKET · 2–6 人收鱼桌游', company: '熊先生商会', boss: '熊先生', currency: '熊先生点数',
   }, SKIN.text || {});
 
   // ---------- 基础数据 ----------
@@ -39,15 +39,14 @@
     [{ K: 1, B: 3, C: 3 }, 2, 2], [{ A: 6 }, 3, 2],
     [{ B: 7 }, 4, 3], [{ A: 3, B: 3, C: 3 }, 3, 3], [{ K: 3, C: 7 }, 5, 3],
   ];
-  // 装备图：低档用普通武器，高档用熊先生武器
-  const WEAPON_T12 = ['shooter', 'roller', 'charger', 'slosher', 'splatling', 'dualies', 'brella', 'blaster', 'brush', 'stringer', 'splatana'];
-  const WEAPON_T3 = ['blaster', 'charger', 'slosher', 'brella', 'dualies', 'splatana'];
-  const WN = Object.assign({ shooter: '射击枪', roller: '滚筒', charger: '蓄力狙击枪', slosher: '泼桶', splatling: '旋转枪', dualies: '机动枪',
-    brella: '防空伞', blaster: '爆破枪', brush: '画笔', stringer: '猎鱼弓', splatana: '刮水刀' }, SKIN.weaponNames || {});
-  const SWN = Object.assign({}, SKIN.specialWeaponNames || {});
+  // 装备图：每局从武器清单（assets/weapons.js）里随机抽。低、中档用普通武器（不重复），高档用熊先生印章武器
+  const WL = root.WEAPON_LIST || { main: [], grizzco: [] };
 
-  function buildCards() {
+  function buildCards(s) {
     const cards = [];
+    const main = s ? shuffle(s, WL.main.slice()) : WL.main.slice();
+    const bear = s ? shuffle(s, WL.grizzco.slice()) : WL.grizzco.slice();
+    let mi = 0, bi = 0;
     FISH.forEach((K, ki) => {
       const others = FISH.filter(f => f !== K);
       const map = { K, A: others[0], B: others[1], C: others[2] };
@@ -55,10 +54,9 @@
         const cost = {};
         for (const k in tpl) cost[map[k]] = (cost[map[k]] || 0) + tpl[k];
         const special = tier === 3;
-        const list = special ? WEAPON_T3 : WEAPON_T12;
-        const w = list[(ti * 3 + ki * 5) % list.length];
-        cards.push({ id: 'g' + ki + '-' + ti, kind: K, pts, tier, cost, weapon: w, special,
-          name: special ? (SWN[w] || ('熊先生印章' + WN[w])) : WN[w] });
+        const pick = special ? bear[bi++ % (bear.length || 1)] : main[mi++ % (main.length || 1)];
+        cards.push({ id: 'g' + ki + '-' + ti, kind: K, pts, tier, cost, special,
+          name: pick ? pick[0] : (special ? '熊先生印章武器' : '打工装备'), img: pick ? pick[1] : '' });
       });
     });
     return cards;
@@ -106,7 +104,7 @@
     for (let i = 0; i < 2 + n; i++) s.bag.push('egg');
     shuffle(s, s.bag);
     // 牌堆：便宜的先出，贵的后出（带一点随机）
-    const cards = buildCards().map(c => ({ c, k: c.tier + rng(s) * 1.7 }));
+    const cards = buildCards(s).map(c => ({ c, k: c.tier + rng(s) * 1.7 }));
     cards.sort((a, b) => a.k - b.k);
     s.deck = cards.map(x => x.c);
     s.belt = [];
@@ -223,7 +221,7 @@
       let extra = '';
       const net = s.nets[a.net];
       if (net && net[a.fish] != null) { const f = net.splice(a.fish, 1)[0]; p.fish[f]++; net.push(...draw(s, 1)); extra = `，顺手拿了 1 条${FISH_NAME[f]}`; }
-      addLog(s, `${p.name} 把 ${card.name} 放进冷藏箱${extra}。`);
+      addLog(s, `${p.name} 把 ${card.name} 放进后备箱${extra}。`);
     } else if (a.type === 'boss') {
       const b = s.bosses[a.i]; if (!b || b.by.includes(p.id)) return false;
       const pay = payPlan(p, b.cost); if (!pay) return false;
@@ -280,7 +278,7 @@
   }
 
   // ---------- 电脑玩家 ----------
-  // 贪心：能打头目就打；能买就买最值的；快被转走的好装备先冷藏；否则捞对目标最有用的网
+  // 贪心：能打头目就打；能买就买最值的；快被转走的好装备先预留；否则捞对目标最有用的网
   function botMove(s) {
     const p = cur(s), o = options(s, p.id);
     if (!o) return null;

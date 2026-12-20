@@ -1,4 +1,4 @@
-/* 熊先生收购站 — 手机手柄：看自己的鱼和装备，轮到自己时选一件事做 */
+/* 熊先生黑市 — 手机手柄：看自己的鱼和装备，轮到自己时选一件事做 */
 (function () {
   'use strict';
   const G = Grizz, B = Board, $ = (id) => document.getElementById(id), esc = B.esc;
@@ -18,7 +18,7 @@
   }
   document.title = T.title + (SOLO ? ' · 单人' : ' · 手柄');
   document.querySelectorAll('[data-title]').forEach(e => { e.firstChild.textContent = T.title; });
-  let conn = null, view = null, me = null, sel = null, lastTurn = null, give = {}, msg = '';
+  let conn = null, view = null, me = null, sel = null, lastTurn = null, give = {}, msg = '', tab = 'belt';
 
   $('inCode').value = (params.get('room') || store.get('grizz-room', true) || '').toUpperCase();
   $('inName').value = store.get('grizz-name') || '';
@@ -31,13 +31,15 @@
   drawKindPick();
   $('inName').addEventListener('input', drawKindPick);
   $('btnJoin').onclick = doJoin;
-  if (params.get('auto') === '1' && $('inCode').value && $('inName').value) doJoin();
+  // 刷新后自动重新连回本局（同一个标签页记得房间码和身份）
+  const rejoin = !SOLO && store.get('grizz-joined', true) === $('inCode').value && $('inName').value;
+  if ((params.get('auto') === '1' || rejoin) && $('inCode').value && $('inName').value) doJoin();
 
   function doJoin() {
     const code = $('inCode').value.trim().toUpperCase(), name = $('inName').value.trim();
     if (code.length !== 4) { $('joinMsg').textContent = '房间码是 4 个字母'; return; }
     if (!name) { $('joinMsg').textContent = '起个名字吧'; return; }
-    store.set('grizz-name', name); store.set('grizz-kind', kind); store.set('grizz-room', code, true);
+    store.set('grizz-name', name); store.set('grizz-kind', kind); store.set('grizz-room', code, true); store.set('grizz-joined', code, true);
     $('joinMsg').textContent = '连接中……';
     $('btnJoin').disabled = true;
     conn = Net.join(code, {
@@ -57,7 +59,8 @@
     const first = !view;
     view = m.view; me = m.me;
     if (view.turn !== lastTurn) {
-      sel = null; give = {}; msg = '';
+      if (view.turn === me || (sel && sel.reserve)) sel = null; // 轮到自己时重新选；别人行动时保留预览
+      give = {}; msg = '';
       if (view.turn === me && lastTurn !== null && navigator.vibrate) navigator.vibrate(120); // 轮到我了
       lastTurn = view.turn;
     }
@@ -66,6 +69,9 @@
     render();
   }
   const myself = () => view && view.players.find(p => p.id === me);
+  // 刷新确认：单人模式下刷新会让整局消失；联网时手柄刷新后会自动连回来
+  Net.guardRefresh(() => !!view && view.phase !== 'end',
+    () => SOLO ? '刷新会让当前对局消失，要从头开始。确定要刷新吗？' : '刷新会断开连接，几秒后自动重新连回本局（对局不会丢，但刷新期间轮到你会卡住大家）。确定要刷新吗？', SOLO); // 单人模式下浏览器的离开确认交给主屏幕页，免得弹两次
   function send(a) { conn.send({ t: 'act', a }); sel = null; give = {}; msg = '已提交……'; render(); }
 
   // ---------- 画面 ----------
@@ -88,67 +94,93 @@
     if (!p) { root.innerHTML = '<div class="card">本局已经开始了，你现在是观众。下一局开张前再加入。</div>'; return; }
     const myTurn = view.turn === me;
     const tp = view.players.find(q => q.id === view.turn);
-    const head = `<div class="card me-card${myTurn ? ' now' : ''}">
-      <div class="s-head">${B.avatar(p.kind, p.color, 46, p.name)}<span class="nm">${esc(p.name)}<br><small class="muted">${myTurn ? '轮到你了！' : `等 ${esc(tp ? tp.name : '')} 行动……`}</small></span><span class="s-pts">${p.pts}<small>/${view.win}</small></span></div>
-      <div class="inv">${G.FISH.map(f => `<div class="inv-f" style="--fc:${G.FISH_COLOR[f]}">${B.fish(f, 34)}<b>${p.fish[f]}</b><small>装备 +${p.disc[f]}</small></div>`).join('')}
-        <div class="inv-f egg">${B.fish('egg', 34)}<b>${p.fish.egg}</b><small>万能</small></div></div>
-      <small class="muted">手里 ${G.FISH.reduce((t, f) => t + p.fish[f], 0) + p.fish.egg}/${G.HAND} 条${view.lastRound ? ' · <b style="color:var(--yellow)">最后一轮！</b>' : ''}</small>
+    const held = G.FISH.reduce((t, f) => t + p.fish[f], 0) + p.fish.egg;
+    // 顶部钱包：一直固定在屏幕上方，随时看得到自己有几条鱼
+    const wallet = `<div class="wallet${myTurn ? ' now' : ''}">
+      <div class="w-fish">${G.FISH.map(f => `<div class="wf" style="--fc:${G.FISH_COLOR[f]}">${B.fish(f, 46)}<b>${p.fish[f]}</b><small>${p.disc[f] ? `装备+${p.disc[f]}` : '&nbsp;'}</small></div>`).join('')}
+        <div class="wf egg" style="--fc:${G.FISH_COLOR.egg}">${B.fish('egg', 46)}<b>${p.fish.egg}</b><small>万能</small></div></div>
+      <div class="w-line"><span class="w-st">${myTurn ? '轮到你了！' : `等 ${esc(tp ? tp.name : '')} 行动……`}${view.lastRound ? ' · 最后一轮' : ''}</span>
+        <span class="w-held${held >= G.HAND - 2 ? ' warn' : ''}">手里 ${held}/${G.HAND}</span><span class="w-pts">${p.pts}<small>/${view.win} 分</small></span></div>
     </div>`;
-    if (myTurn && view.must && view.must.type === 'discard') { root.innerHTML = head + discardUI(p); bindDiscard(p); return; }
+    if (myTurn && view.must && view.must.type === 'discard') { root.innerHTML = wallet + discardUI(p); bindDiscard(p); return; }
+    // 传送带每次都会转：按装备 id 找回它现在在第几格，转走了就取消选择
+    if (sel && sel.type === 'belt' && sel.id) { const i = view.belt.findIndex(c => c && c.id === sel.id); if (i < 0) sel = null; else sel.i = i; }
     const o = myTurn ? view.opts : null;
-    const can = (list, i) => o && list.includes(i);
-    let html = head;
-    html += `<div class="card"><h3>回转传送带</h3><p class="muted tip">最后 3 格是临期特价（少 1 条鱼）。绿边 = 买得起。</p><div class="hscroll">${view.belt.map((c, i) =>
-      `<div class="plate${i >= G.SALE_FROM ? ' sale' : ''}">${B.card(c, { me: p, sel: sel && sel.type === 'belt' && sel.i === i, attr: c ? `data-belt="${i}"` : '' })}</div>`).join('')}</div></div>`;
-    html += `<div class="card"><h3>渔网</h3><div class="nets small">${view.nets.map((n, i) => B.net(n, i, { size: 34, sel: sel && sel.type === 'net' && sel.i === i, pick: sel && sel.type === 'belt' && sel.reserve && sel.net === i ? sel.fish : null, attr: `data-net="${i}"` })).join('')}</div></div>`;
-    if (p.cooler.length) html += `<div class="card"><h3>我的冷藏箱</h3><div class="hscroll">${p.cooler.map((c, i) => `<div class="plate">${B.card(c, { me: p, sel: sel && sel.type === 'cooler' && sel.i === i, attr: `data-cooler="${i}"` })}</div>`).join('')}</div></div>`;
-    const bosses = view.bosses.slice();
-    html += `<div class="card"><h3>讨伐头目</h3><div class="bosses small">${bosses.map((b, i) => B.boss(b, { me: p, sel: sel && sel.type === 'boss' && sel.i === i, attr: `data-boss="${i}"` })).join('')}${
-      view.king.active && !view.king.by ? B.boss({ id: 'king', name: view.king.name, cost: view.king.cost, by: [], pts: view.king.pts, next: view.king.pts }, { me: p, sel: sel && sel.type === 'king', attr: 'data-king="1"' }) : ''}</div></div>`;
-    root.innerHTML = html + actionBar(p, o);
-    root.querySelectorAll('[data-belt]').forEach(el => el.onclick = () => { if (!o) return; const i = +el.dataset.belt; sel = { type: 'belt', i, reserve: sel && sel.type === 'belt' && sel.i === i ? sel.reserve : false }; msg = ''; render(); });
+    const kingOpen = view.king.active && !view.king.by;
+    const TABS = [['belt', '传送带'], ['net', '渔网'], ['cooler', `后备箱 ${p.cooler.length}/${G.COOLER}`], ['boss', kingOpen ? '头目 👑' : '头目']];
+    if (sel && sel.type === 'belt' && sel.reserve) tab = 'net'; // 预留时顺手拿鱼：去渔网里点一条
+    const tabs = `<div class="tabs">${TABS.map(([k, t]) => `<button class="tab${tab === k ? ' on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>`;
+    const status = (cost) => { const n = B.short(p, cost); return n ? `<span class="st bad">差 ${n}</span>` : '<span class="st ok">买得起</span>'; };
+    const thumb = (c) => c.img ? `<img class="li-art" src="${esc(c.img)}" alt="" loading="lazy">` : '';
+    const gearRow = (c, attr, isSel, extra) => `<div class="li${isSel ? ' sel' : ''}${B.short(p, c.price || c.cost) ? '' : ' ok'}" ${attr}>
+      ${thumb(c)}<div class="li-main"><div class="li-name">${esc(c.name)}${c.pts ? `<span class="li-pts">${c.pts} 分</span>` : ''}${c.sale ? '<span class="li-sale">特价</span>' : ''}</div>
+      <div class="li-sub">算 1 条 ${B.fish(c.kind, 28)}${esc(G.FISH_NAME[c.kind])} · ${B.cost(c.price || c.cost, p)}</div></div>${extra || ''}${status(c.price || c.cost)}</div>`;
+    let list = '';
+    if (tab === 'belt') {
+      list = view.belt.map((c, i) => c ? gearRow(c, `data-belt="${i}"`, sel && sel.type === 'belt' && sel.i === i, `<span class="li-no">${i + 1}</span>`)
+        : `<div class="li empty"><span class="li-no">${i + 1}</span>空盘</div>`).join('');
+      list = `<p class="muted tip">从上到下是传送带第 1–8 格，第 8 格下一次就转走了。</p>` + list;
+    } else if (tab === 'net') {
+      const picking = sel && sel.type === 'belt' && sel.reserve;
+      list = (picking ? '<p class="tip pick-tip">预留时可以顺手拿 1 条鱼：点一条（也可以不拿）</p>' : '') + view.nets.map((n, i) => `<div class="li net-li${sel && sel.type === 'net' && sel.i === i ? ' sel' : ''}" data-net="${i}">
+        <span class="li-no">${i + 1}</span><div class="net-fish">${n.map((f, j) => `<span class="nf${picking && sel.net === i && sel.fish === j ? ' pick' : ''}" data-fish="${j}">${B.fish(f, 58)}</span>`).join('')}</div></div>`).join('');
+    } else if (tab === 'cooler') {
+      list = p.cooler.length ? p.cooler.map((c, i) => gearRow(c, `data-cooler="${i}"`, sel && sel.type === 'cooler' && sel.i === i)).join('') : '<p class="muted">后备箱是空的。在传送带上选一件装备点「预留」就能留着以后买。</p>';
+    } else {
+      const bossRow = (b, attr, isSel, done) => `<div class="li${isSel ? ' sel' : ''}${done ? ' done' : B.short(p, b.cost) ? '' : ' ok'}" ${attr}>
+        ${B.fish(b.id, 44)}<div class="li-main"><div class="li-name">${esc(b.name)}<span class="li-pts">+${b.next} 分</span></div><div class="li-sub">${B.cost(b.cost, p)}</div></div>${done ? '<span class="st">打过了</span>' : status(b.cost)}</div>`;
+      list = view.bosses.map((b, i) => bossRow(b, `data-boss="${i}"`, sel && sel.type === 'boss' && sel.i === i, b.by.includes(me))).join('') +
+        (kingOpen ? bossRow({ id: 'king', name: view.king.name, cost: view.king.cost, next: view.king.pts }, 'data-king="1"', sel && sel.type === 'king', false)
+          : `<p class="muted tip">${esc(view.king.name)}：${view.king.by ? '已经被打倒了' : `有人到 ${G.KING_AT} 分才出现`}</p>`);
+    }
+    root.innerHTML = wallet + tabs + `<div class="card list">${list}</div>` + actionBar(p, o);
+    root.querySelectorAll('[data-tab]').forEach(el => el.onclick = () => { tab = el.dataset.tab; if (sel && sel.reserve && tab !== 'net') sel.reserve = false; render(); });
+    root.querySelectorAll('[data-belt]').forEach(el => el.onclick = () => { const i = +el.dataset.belt; sel = { type: 'belt', i, id: view.belt[i].id }; msg = ''; render(); });
     root.querySelectorAll('[data-net]').forEach(el => el.onclick = (ev) => {
-      if (!o) return; const i = +el.dataset.net;
+      const i = +el.dataset.net;
       if (sel && sel.type === 'belt' && sel.reserve) { const f = ev.target.closest('[data-fish]'); if (f) { sel.net = i; sel.fish = +f.dataset.fish; render(); } return; }
       sel = { type: 'net', i }; msg = ''; render();
     });
-    root.querySelectorAll('[data-cooler]').forEach(el => el.onclick = () => { if (!o) return; sel = { type: 'cooler', i: +el.dataset.cooler }; msg = ''; render(); });
-    root.querySelectorAll('[data-boss]').forEach(el => el.onclick = () => { if (!o) return; sel = { type: 'boss', i: +el.dataset.boss }; msg = ''; render(); });
-    root.querySelectorAll('[data-king]').forEach(el => el.onclick = () => { if (!o) return; sel = { type: 'king' }; msg = ''; render(); });
+    root.querySelectorAll('[data-cooler]').forEach(el => el.onclick = () => { sel = { type: 'cooler', i: +el.dataset.cooler }; msg = ''; render(); });
+    root.querySelectorAll('[data-boss]').forEach(el => el.onclick = () => { sel = { type: 'boss', i: +el.dataset.boss }; msg = ''; render(); });
+    root.querySelectorAll('[data-king]').forEach(el => el.onclick = () => { sel = { type: 'king' }; msg = ''; render(); });
     bindBar(p, o);
   }
 
-  // 底部固定的操作条：说明选中了什么、能不能做
+  // 底部固定的操作条：预览选中的东西、缺哪种鱼；轮到自己时才能执行（没轮到也能先预览）
   function actionBar(p, o) {
-    if (!o) return `<div class="actbar"><span class="muted">${msg || '还没轮到你，可以先看看想要什么。'}</span></div>`;
-    let text = '先点一张渔网、传送带上的装备、冷藏箱或头目', btns = '';
+    const wait = !o;
+    const dis = (ok) => (ok && !wait ? '' : 'disabled');
+    let head = wait ? '还没轮到你，可以先点东西看看缺什么' : '点一件装备、一张渔网或一只头目', detail = '', btns = '';
     if (sel) {
-      if (sel.type === 'net') { text = `捞走渔网 ${sel.i + 1}（${view.nets[sel.i].map(f => G.FISH_NAME[f]).join('、')}）`; btns = `<button class="primary" data-go="net">捞网</button>`; }
+      if (sel.type === 'net') { const n = view.nets[sel.i]; head = `渔网 ${sel.i + 1}`; detail = `拿走 ${n.map(f => B.fish(f, 30) + esc(G.FISH_NAME[f])).join('、')}`; btns = `<button class="primary" data-go="net" ${dis(true)}>捞网</button>`; }
       if (sel.type === 'belt') {
         const c = view.belt[sel.i];
+        if (!c) { sel = null; return actionBar(p, o); }
         if (sel.reserve) {
-          text = `冷藏 ${c.name}${sel.net != null ? `，顺手拿 ${G.FISH_NAME[view.nets[sel.net][sel.fish]]}` : '。可以再点渔网里的 1 条鱼顺手拿走'}`;
-          btns = `<button class="ghost" data-go="back">返回</button><button class="primary" data-go="reserve">确认冷藏</button>`;
+          head = `预留 ${esc(c.name)}`;
+          detail = sel.net != null ? `顺手拿 ${B.fish(view.nets[sel.net][sel.fish], 30)}${esc(G.FISH_NAME[view.nets[sel.net][sel.fish]])}` : '在上面的渔网里点 1 条鱼顺手拿走（可以不拿）';
+          btns = `<button class="ghost" data-go="back">返回</button><button class="primary" data-go="reserve" ${dis(true)}>确认预留</button>`;
         } else {
-          const buy = o.buyBelt.includes(sel.i), res = o.reserve.includes(sel.i);
-          text = `${c.name}：${buy ? '买得起' : `还差 ${B.short(p, c.price)} 条鱼`}`;
-          btns = `${res ? '<button class="ghost" data-go="toReserve">冷藏</button>' : ''}<button class="primary" data-go="buyBelt" ${buy ? '' : 'disabled'}>收购</button>`;
+          const buy = o && o.buyBelt.includes(sel.i), res = o && o.reserve.includes(sel.i);
+          head = `${esc(c.name)}${c.pts ? ` · ${c.pts} 分` : ''}${c.sale ? ' · 临期特价' : ''}`; detail = B.lackText(p, c.price);
+          btns = `<button class="ghost" data-go="toReserve" ${dis(res)}>预留</button><button class="primary" data-go="buyBelt" ${dis(buy)}>收购</button>`;
         }
       }
-      if (sel.type === 'cooler') { const c = p.cooler[sel.i], ok = o.buyCooler.includes(sel.i); text = `${c.name}：${ok ? '买得起' : `还差 ${B.short(p, c.cost)} 条鱼`}`; btns = `<button class="primary" data-go="buyCooler" ${ok ? '' : 'disabled'}>收购</button>`; }
-      if (sel.type === 'boss') { const b = view.bosses[sel.i], ok = o.bosses.includes(sel.i); text = b.by.includes(me) ? `${b.name}：你已经打过了` : `${b.name}：${ok ? `能打，+${b.next} 分` : `还差 ${B.short(p, b.cost)} 条鱼`}`; btns = `<button class="primary" data-go="boss" ${ok ? '' : 'disabled'}>讨伐</button>`; }
-      if (sel.type === 'king') { text = `${view.king.name}：${o.king ? `能打，+${view.king.pts} 分，打完这一轮就结算` : `还差 ${B.short(p, view.king.cost)} 条鱼`}`; btns = `<button class="primary" data-go="king" ${o.king ? '' : 'disabled'}>讨伐</button>`; }
+      if (sel.type === 'cooler') { const c = p.cooler[sel.i]; if (!c) { sel = null; return actionBar(p, o); } head = `${esc(c.name)}（后备箱）`; detail = B.lackText(p, c.cost); btns = `<button class="primary" data-go="buyCooler" ${dis(o && o.buyCooler.includes(sel.i))}>收购</button>`; }
+      if (sel.type === 'boss') { const b = view.bosses[sel.i]; head = `${esc(b.name)} · +${b.next} 分`; detail = b.by.includes(me) ? '你已经打过这只了' : B.lackText(p, b.cost); btns = `<button class="primary" data-go="boss" ${dis(o && o.bosses.includes(sel.i))}>讨伐</button>`; }
+      if (sel.type === 'king') { head = `${esc(view.king.name)} · +${view.king.pts} 分`; detail = B.lackText(p, view.king.cost) + '<br><small class="muted">打倒后这一轮结束就结算</small>'; btns = `<button class="primary" data-go="king" ${dis(o && o.king)}>讨伐</button>`; }
     }
-    return `<div class="actbar"><span>${esc(msg || text)}</span><div class="row">${btns}</div></div>`;
+    return `<div class="actbar"><div class="ab-head">${msg ? esc(msg) : head}</div>${detail ? `<div class="ab-detail">${detail}</div>` : ''}<div class="row">${btns}</div></div>`;
   }
-  function bindBar(p, o) {
+  function bindBar() {
     document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
       const g = b.dataset.go;
       if (g === 'net') send({ type: 'net', i: sel.i });
       if (g === 'buyBelt') send({ type: 'buy', from: 'belt', i: sel.i });
       if (g === 'buyCooler') send({ type: 'buy', from: 'cooler', i: sel.i });
       if (g === 'toReserve') { sel.reserve = true; sel.net = null; sel.fish = null; render(); }
-      if (g === 'back') { sel.reserve = false; render(); }
+      if (g === 'back') { sel.reserve = false; tab = 'belt'; render(); }
       if (g === 'reserve') send({ type: 'reserve', i: sel.i, net: sel.net, fish: sel.fish });
       if (g === 'boss') send({ type: 'boss', i: sel.i });
       if (g === 'king') send({ type: 'king' });
@@ -160,7 +192,7 @@
     const over = G.FISH.reduce((t, f) => t + p.fish[f], 0) + p.fish.egg - G.HAND;
     const n = Object.values(give).reduce((a, b) => a + b, 0);
     return `<div class="card"><h3>鱼太多了</h3><p>手里最多 ${G.HAND} 条，要放回 <b class="num">${over}</b> 条（已选 ${n}）。</p>
-      <div class="give">${G.FISH.concat('egg').map(f => `<div class="give-f">${B.fish(f, 40)}<span>${p.fish[f] - (give[f] || 0)}</span>
+      <div class="give">${G.FISH.concat('egg').map(f => `<div class="give-f">${B.fish(f, 52)}<span>${p.fish[f] - (give[f] || 0)}</span>
         <div class="row"><button class="ghost" data-dec="${f}" ${give[f] ? '' : 'disabled'}>－</button><b>${give[f] || 0}</b><button class="ghost" data-inc="${f}" ${(give[f] || 0) < p.fish[f] && n < over ? '' : 'disabled'}>＋</button></div></div>`).join('')}</div>
       <button class="primary" id="bGive" style="width:100%" ${n === over ? '' : 'disabled'}>放回鱼袋</button></div>`;
   }

@@ -1,4 +1,4 @@
-/* 熊先生收购站 — 画面组件（主屏幕和手机共用）：头像、鱼、装备卡、渔网、头目、回转传送带 */
+/* 熊先生黑市 — 画面组件（主屏幕和手机共用）：头像、鱼、装备卡、渔网、头目、回转传送带 */
 (function (root) {
   'use strict';
   const G = root.Grizz;
@@ -90,7 +90,7 @@
     return `<div class="cost">${G.FISH.filter(f => c[f]).map(f => {
       const need = d ? Math.max(0, c[f] - d[f]) : c[f];
       const cut = d && need < c[f];
-      return `<span class="pc" style="--fc:${G.FISH_COLOR[f]}">${fish(f, 22)}<b${cut ? ' class="cut"' : ''}>${need}</b></span>`;
+      return `<span class="pc" style="--fc:${G.FISH_COLOR[f]}">${fish(f, 32)}<b${cut ? ' class="cut"' : ''}>${need}</b></span>`;
     }).join('')}</div>`;
   }
   // 视图里的玩家（有 fish 和 disc）还差几条鱼才付得起（金蛋算万能）
@@ -100,18 +100,33 @@
     for (const f of G.FISH) miss += Math.max(0, (c[f] || 0) - p.disc[f] - p.fish[f]);
     return Math.max(0, miss - p.fish.egg);
   }
+  // 详细缺口：每种鱼还差几条（扣掉装备和手里的鱼之后），金蛋能补几条，最后还差几条
+  function lack(p, c) {
+    const per = [];
+    for (const f of G.FISH) { const n = Math.max(0, (c[f] || 0) - p.disc[f] - p.fish[f]); if (n) per.push([f, n]); }
+    const gap = per.reduce((t, x) => t + x[1], 0);
+    const egg = Math.min(gap, p.fish.egg);
+    return { per, gap, egg, short: gap - egg };
+  }
+  // 一句话说明缺口，带鱼的小图
+  function lackText(p, c) {
+    const l = lack(p, c);
+    if (!l.gap) return '<span class="ok-t">买得起，手里的鱼就够</span>';
+    const list = l.per.map(([f, n]) => `<span class="lk">${fish(f, 30)}${esc(G.FISH_NAME[f])}×${n}</span>`).join('');
+    if (!l.short) return `<span class="ok-t">买得起</span>，缺 ${list} 用 ${fish('egg', 28)}金蛋 ${l.egg} 个补上`;
+    return `还缺 ${list}${l.egg ? `，${fish('egg', 28)}金蛋能补 ${l.egg} 个，还差 <b class="bad-t">${l.short}</b> 条` : ''}`;
+  }
   // ---------- 装备卡 ----------
   // card: {id, kind, pts, name, weapon, special, cost|price, sale}；p 传入时按此人的折扣显示实际要付的数
   function card(c, opts) {
     opts = opts || {};
     if (!c) return `<div class="gcard empty"><span>空盘</span></div>`;
-    const w = IMG.weapons || {}, sw = IMG.specialWeapons || {};
-    const src = (c.special && sw[c.weapon]) || w[c.weapon];
+    const src = c.img;
     const price = c.price || c.cost;
     const afford = opts.me ? short(opts.me, price) === 0 : null;
     return `<div class="gcard${c.special ? ' special' : ''}${opts.sel ? ' sel' : ''}${afford ? ' ok' : ''}" style="--fc:${G.FISH_COLOR[c.kind]}" ${opts.attr || ''}>
-      <div class="g-top"><span class="g-pts">${c.pts || ''}</span><span class="g-kind" title="永久算 1 条${esc(G.FISH_NAME[c.kind])}">${fish(c.kind, 30)}</span></div>
-      <div class="g-art">${src ? `<img src="${esc(src)}" alt="">` : weaponIcon(c.weapon, c.special, 64)}</div>
+      <div class="g-top"><span class="g-pts">${c.pts || ''}</span><span class="g-kind" title="永久算 1 条${esc(G.FISH_NAME[c.kind])}">${fish(c.kind, 44)}</span></div>
+      <div class="g-art">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ''}</div>
       <div class="g-name">${esc(c.name)}</div>
       ${cost(price, opts.me)}
       ${c.sale ? '<span class="g-sale">临期特价</span>' : ''}
@@ -135,8 +150,8 @@
     </div>`;
   }
   // ---------- 回转传送带 ----------
-  // 像回转寿司一样绕一圈：上排从左往右（第 1–4 格），右边拐弯，下排从右往左（第 5–8 格），转回左下角的后厨。
-  // 每转一格，每个盘子从上一格的位置滑过来。
+  // 两条传送带：上面一条从左往右（第 1–4 格），下面一条从右往左（第 5–8 格），转回左下角的后厨。
+  // 每转一格，每个盘子从上一格的位置滑过来；第 4 格的盘子换到下面那条的右端。
   function belt(el, v, opts) {
     opts = opts || {};
     const half = Math.ceil(v.belt.length / 2);
@@ -145,11 +160,13 @@
     el._tick = tick;
     const plates = v.belt.map((c, i) => {
       const top = i < half, col = top ? i + 2 : (v.belt.length - i) + 1;
-      const from = !moved ? '' : i === 0 ? ' from-kitchen' : i < half ? ' from-left' : i === half ? ' from-top' : ' from-right';
-      return `<div class="plate${i >= G.SALE_FROM ? ' sale' : ''}${from}" style="grid-row:${top ? 1 : 2};grid-column:${col}"><span class="slot-no">${i + 1}</span>${card(c, { me: opts.me, sel: opts.sel === i, attr: c ? `data-belt="${i}"` : '' })}</div>`;
-    }).join('');
-    el.innerHTML = `<div class="belt-loop" style="--half:${half}"><div class="belt-end in" style="grid-row:1;grid-column:1">后厨<br>出餐 ➜</div><div class="belt-end out" style="grid-row:2;grid-column:1">⬅ 转回<br>后厨</div><div class="belt-turn" style="grid-row:1 / span 2;grid-column:${half + 2}">↻</div>${plates}</div>`;
+      const from = !moved ? '' : (i === 0 || i === half) ? ' from-kitchen' : i < half ? ' from-left' : ' from-right';
+      return `<div class="plate${i >= G.SALE_FROM ? ' sale' : ''}${from}" style="grid-row:1;grid-column:${col}"><span class="slot-no">${i + 1}</span>${card(c, { me: opts.me, sel: opts.sel === i, attr: c ? `data-belt="${i}"` : '' })}</div>`;
+    });
+    const row = (cls, end, list) => `<div class="belt-row ${cls}"><div class="belt-end ${cls === 'top' ? 'in' : 'out'}" style="grid-row:1;grid-column:1">${end}</div>${list}</div>`;
+    const parts = plates.map(p => p);
+    el.innerHTML = `<div class="belt-loop" style="--half:${half}">${row('top', '后厨<br>出餐 ➜', parts.slice(0, half).join(''))}${row('bottom', '⬅ 转回<br>后厨', parts.slice(half).join(''))}</div>`;
   }
 
-  root.Board = { esc, avatar, abbr, weaponIcon, fish, cost, card, net, boss, belt, short };
+  root.Board = { esc, avatar, abbr, weaponIcon, fish, cost, card, net, boss, belt, short, lack, lackText };
 })(window);

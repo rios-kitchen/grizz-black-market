@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>熊先生收购站 · 主屏幕</title>
+<title>熊先生黑市 · 主屏幕</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=32">
+<link rel="stylesheet" href="css/style.css?v=42">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -14,8 +14,9 @@
 <body>
 <div class="host market">
   <div class="stage">
+   <div class="stage-fit" id="stageFit">
     <div class="topbar">
-      <div class="logo small-logo" data-title>熊先生收购站</div>
+      <div class="logo small-logo" data-title>熊先生黑市</div>
       <div class="stat"><small>第几轮</small><b id="sRound">-</b></div>
       <div class="stat eggs"><small>目标</small><b id="sGoal">16 分</b></div>
       <div class="stat"><small>鱼袋</small><b id="sBag">-</b></div>
@@ -28,6 +29,7 @@
       <div class="card nets-card"><h3>渔网</h3><div class="nets" id="nets"></div></div>
       <div class="card bosses-card"><h3>讨伐头目</h3><div class="bosses" id="bosses"></div></div>
     </div>
+   </div>
     <div class="report hidden" id="report"></div>
   </div>
   <div class="side">
@@ -43,7 +45,7 @@
 
 <div class="overlay" id="ovLobby">
   <div class="card">
-    <div class="logo" data-title>熊先生收购站<small id="subT">GRIZZCO FISH MARKET · 2–6 人收鱼桌游</small></div>
+    <div class="logo" data-title>熊先生黑市<small id="subT">GRIZZCO BLACK MARKET · 2–6 人收鱼桌游</small></div>
     <div class="lobby">
       <div class="no-solo">
         <span class="sticker">房间码</span>
@@ -74,10 +76,11 @@
 <div class="overlay hidden" id="ovEnd"><div class="card" id="ovEndBody"></div></div>
 <iframe class="solo-pad hidden" id="soloPad" title="操作面板"></iframe>
 
-<script src="assets/skin.js?v=32"></script>
-<script src="js/game.js?v=32"></script>
-<script src="js/net.js?v=32"></script>
-<script src="js/render.js?v=32"></script>
-<script src="js/host.js?v=32"></script>
+<script src="assets/skin.js?v=42"></script>
+<script src="assets/weapons.js?v=42"></script>
+<script src="js/game.js?v=42"></script>
+<script src="js/net.js?v=42"></script>
+<script src="js/render.js?v=42"></script>
+<script src="js/host.js?v=42"></script>
 </body>
 </html>
