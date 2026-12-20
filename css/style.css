@@ -275,7 +275,7 @@ a { color: var(--lime); }
 .dc { display: inline-flex; align-items: center; gap: 2px; background: var(--fc, var(--yellow)); color: var(--line); border: 2px solid var(--line); border-radius: 999px; padding: 0 6px 0 0; }
 .dc b { font-family: var(--num); font-weight: 400; font-size: 15px; }
 .dc i { font-style: normal; font-size: 12px; font-family: var(--num); background: var(--line); color: #fff; border-radius: 999px; padding: 0 5px; margin-left: 2px; }
-.market .report { top: 34%; bottom: auto; font-size: 19px; line-height: 1.4; min-width: 46%; max-width: 70%; pointer-events: none; opacity: .96; } /* 叠在棋盘中间，不占地方；过几秒自己消失 */
+.market .report { top: auto; bottom: 18px; font-size: 19px; line-height: 1.4; min-width: 60%; max-width: 94%; pointer-events: none; opacity: .96; } /* 叠在渔网和头目上，不挡传送带；3 秒后消失 */
 .market .report .old { opacity: .6; font-size: 16px; }
 .market .report .new { font-size: 22px; }
 
@@ -301,11 +301,12 @@ a { color: var(--lime); }
 /* 手机：顶部钱包 + 标签页 + 列表（和主屏幕的大卡片区分开） */
 .wallet { position: sticky; top: 0; z-index: 6; background: var(--halftone), var(--panel); border: 3px solid var(--line); border-radius: 0 0 18px 18px; margin: -16px -14px 0; padding: 10px 10px 8px; box-shadow: 0 0 0 3px #fff, 0 6px 0 3px rgba(6, 3, 14, .55); }
 .wallet.now { box-shadow: 0 0 0 4px var(--lime), 0 6px 0 4px rgba(6, 3, 14, .55); }
-.w-fish { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.wf { display: flex; flex-direction: column; align-items: center; background: var(--fc); color: var(--line); border: 2px solid var(--line); border-radius: 12px; padding: 3px 2px 2px; }
-.wf .fish { width: 46px; height: 46px; margin-bottom: -4px; }
-.wf b { font-family: var(--num); font-weight: 400; font-size: 26px; line-height: 1; text-align: center; -webkit-text-stroke: 1px #fff; paint-order: stroke fill; }
-.wf small { font-size: 10px; text-align: center; font-weight: 700; white-space: nowrap; }
+.w-fish { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.wf { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; aspect-ratio: 5 / 6; background: var(--fc); color: var(--line); border: 2px solid var(--line); border-radius: 12px; padding: 2px; }
+.wf .fish { width: 82%; height: auto; max-width: 64px; min-width: 0; }
+.wf b { font-family: var(--num); font-weight: 400; font-size: 30px; line-height: 1; text-align: center; -webkit-text-stroke: 1px #fff; paint-order: stroke fill; }
+/* 装备折扣：右上角小角标，不占位置 */
+.wf small { position: absolute; top: -7px; right: -5px; font-family: var(--num); font-size: 12px; background: var(--line); color: #fff; border: 2px solid #fff; border-radius: 999px; padding: 0 5px; line-height: 16px; }
 .w-line { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-family: var(--title); }
 .w-st { flex: 1; font-size: 17px; }
 .wallet.now .w-st { color: var(--lime); }

@@ -97,8 +97,8 @@
     const held = G.FISH.reduce((t, f) => t + p.fish[f], 0) + p.fish.egg;
     // 顶部钱包：一直固定在屏幕上方，随时看得到自己有几条鱼
     const wallet = `<div class="wallet${myTurn ? ' now' : ''}">
-      <div class="w-fish">${G.FISH.map(f => `<div class="wf" style="--fc:${G.FISH_COLOR[f]}">${B.fish(f, 46)}<b>${p.fish[f]}</b><small>${p.disc[f] ? `装备+${p.disc[f]}` : '&nbsp;'}</small></div>`).join('')}
-        <div class="wf egg" style="--fc:${G.FISH_COLOR.egg}">${B.fish('egg', 46)}<b>${p.fish.egg}</b><small>万能</small></div></div>
+      <div class="w-fish">${G.FISH.map(f => `<div class="wf" style="--fc:${G.FISH_COLOR[f]}">${B.fish(f, 56)}<b>${p.fish[f]}</b>${p.disc[f] ? `<small title="装备永久折扣">+${p.disc[f]}</small>` : ''}</div>`).join('')}
+        <div class="wf egg" style="--fc:${G.FISH_COLOR.egg}">${B.fish('egg', 56)}<b>${p.fish.egg}</b></div></div>
       <div class="w-line"><span class="w-st">${myTurn ? '轮到你了！' : `等 ${esc(tp ? tp.name : '')} 行动……`}${view.lastRound ? ' · 最后一轮' : ''}</span>
         <span class="w-held${held >= G.HAND - 2 ? ' warn' : ''}">手里 ${held}/${G.HAND}</span><span class="w-pts">${p.pts}<small>/${view.win} 分</small></span></div>
     </div>`;

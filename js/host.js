@@ -15,7 +15,7 @@
   const clients = new Map(); // connId -> { cid, name }
   const BOT_NAMES = ['小姬', '一号', '二号', '三号', '曼曼', '鬼福'];
   const BOT_DELAY = 2600; // 电脑玩家想一会儿再动，大家来得及看清上一步
-  const REPORT_MS = 8000; // 动态提示框停留时间
+  const REPORT_MS = 3000; // 动态提示框停留时间
 
   // ---------- 联网 ----------
   const net = Net.host({
