@@ -1,4 +1,5 @@
-/* 熊先生的夜班 — 游戏核心逻辑（无 DOM，主机浏览器运行，也可用 node 测试） */
+/* 墨潮夜班 — 游戏核心逻辑（无 DOM，主机浏览器运行，也可用 node 测试）
+ * 地图是六边形格子：pointy-top，奇数行右移半格（odd-r offset），x=列 y=行 */
 (function (root) {
   'use strict';
 
@@ -13,61 +14,61 @@
 
   // 攻击种类: tile=射程内任选一格; adj=相邻一格; line=8方向直线; self=对自己
   const WEAPONS = {
-    shooter:   { name: '射击枪', icon: '🔫', move: 2, desc: '射程2，伤害1，均衡。',
+    shooter:   { name: '射击枪', move: 2, desc: '射程2，伤害1，均衡。',
                  attacks: [{ id: 'a1', label: '射击', kind: 'tile', range: 2, dmg: 1 }] },
-    roller:    { name: '滚筒', icon: '🧻', move: 2, inkPath: true, desc: '正前方3格伤害2，移动路径涂墨。',
+    roller:    { name: '滚筒', move: 2, inkPath: true, desc: '正前方3格伤害2，移动路径涂墨。',
                  attacks: [{ id: 'a1', label: '碾压', kind: 'adj', dmg: 2, area: 'fan3' }] },
-    charger:   { name: '狙击枪', icon: '🎯', move: 2, desc: '直线射程5，伤害3；开枪的回合不能移动。',
+    charger:   { name: '狙击枪', move: 2, desc: '直线射程5，伤害3；开枪的回合不能移动。',
                  attacks: [{ id: 'a1', label: '狙击（原地）', kind: 'line', range: 5, dmg: 3, pierce: 1, noMove: true }] },
-    slosher:   { name: '泼桶', icon: '🪣', move: 2, desc: '射程2，伤害2，越过盾牌和障碍。',
+    slosher:   { name: '泼桶', move: 2, desc: '射程2，伤害2，越过盾牌和障碍。',
                  attacks: [{ id: 'a1', label: '泼', kind: 'tile', range: 2, dmg: 2, lob: true }] },
-    splatling: { name: '加特林', icon: '🌀', move: 2, desc: '先蓄力一回合，之后直线4格各伤害1。',
+    splatling: { name: '加特林', move: 2, desc: '先蓄力一回合，之后直线4格各伤害1。',
                  attacks: [{ id: 'charge', label: '蓄力', kind: 'self' },
                            { id: 'a1', label: '扫射', kind: 'line', range: 4, dmg: 1, pierce: 99, needCharge: true }] },
-    dualies:   { name: '双枪', icon: '✌️', move: 3, desc: '射程2，伤害1；身法灵活，移动3格。',
+    dualies:   { name: '双枪', move: 3, desc: '射程2，伤害1；身法灵活，移动3格。',
                  attacks: [{ id: 'a1', label: '射击', kind: 'tile', range: 2, dmg: 1 }] },
-    brella:    { name: '伞', icon: '☂️', move: 2, desc: '前方扇形伤害1；或撑伞替自己和相邻队友挡一次攻击。',
+    brella:    { name: '伞', move: 2, desc: '前方扇形伤害1；或撑伞替自己和相邻队友挡一次攻击。',
                  attacks: [{ id: 'a1', label: '散射', kind: 'adj', dmg: 1, area: 'fan3' },
                            { id: 'shield', label: '撑伞', kind: 'self' }] },
-    blaster:   { name: '爆破枪', icon: '💥', move: 2, desc: '射程3，命中格及周围一圈伤害1。',
+    blaster:   { name: '爆破枪', move: 2, desc: '射程3，命中格及周围一圈伤害1。',
                  attacks: [{ id: 'a1', label: '爆破', kind: 'tile', range: 3, dmg: 1, area: '3x3' }] },
-    brush:     { name: '刷子', icon: '🖌️', move: 4, inkPath: true, desc: '移动4格，相邻伤害1，最适合运蛋。',
+    brush:     { name: '刷子', move: 4, inkPath: true, desc: '移动4格，相邻伤害1，最适合运蛋。',
                  attacks: [{ id: 'a1', label: '刷', kind: 'adj', dmg: 1 }] },
-    stringer:  { name: '弓', icon: '🏹', move: 2, desc: '直线射程4，最多穿透3个目标各伤害1。',
+    stringer:  { name: '弓', move: 2, desc: '直线射程4，最多穿透3个目标各伤害1。',
                  attacks: [{ id: 'a1', label: '射箭', kind: 'line', range: 4, dmg: 1, pierce: 3 }] },
-    splatana:  { name: '刀', icon: '🗡️', move: 2, desc: '相邻伤害2；蓄力斩直线穿透3格各伤害1。',
+    splatana:  { name: '刀', move: 2, desc: '相邻伤害2；蓄力斩直线穿透3格各伤害1。',
                  attacks: [{ id: 'a1', label: '斩', kind: 'adj', dmg: 2 },
                            { id: 'a2', label: '蓄力斩', kind: 'line', range: 3, dmg: 1, pierce: 99 }] },
   };
   const BEAR_WEAPONS = {
-    blaster:  { name: '熊先生爆破枪', icon: '💥', move: 2, desc: '射程3，范围伤害2，无需蓄力。',
-                attacks: [{ id: 'a1', label: '熊式爆破', kind: 'tile', range: 3, dmg: 2, area: '3x3' }] },
-    charger:  { name: '熊先生狙击枪', icon: '🎯', move: 2, desc: '直线穿透一整排，伤害3，可以边走边打。',
+    blaster:  { name: '特供爆破枪', move: 2, desc: '射程3，范围伤害2，无需蓄力。',
+                attacks: [{ id: 'a1', label: '特供爆破', kind: 'tile', range: 3, dmg: 2, area: '3x3' }] },
+    charger:  { name: '特供狙击枪', move: 2, desc: '直线穿透一整排，伤害3，可以边走边打。',
                 attacks: [{ id: 'a1', label: '贯穿狙击', kind: 'line', range: 13, dmg: 3, pierce: 99 }] },
-    slosher:  { name: '熊先生泼桶', icon: '🪣', move: 2, desc: '射程2伤害2，并留下墨池，下回合周围一圈再伤害1。',
+    slosher:  { name: '特供泼桶', move: 2, desc: '射程2伤害2，并留下墨池，下回合周围一圈再伤害1。',
                 attacks: [{ id: 'a1', label: '泼墨池', kind: 'tile', range: 2, dmg: 2, lob: true, puddle: true }] },
-    brella:   { name: '熊先生伞', icon: '☂️', move: 2, desc: '扇形伤害2并把鲑鱼推开2格；也能撑伞。',
+    brella:   { name: '特供伞', move: 2, desc: '扇形伤害2并把鱼兵推开2格；也能撑伞。',
                 attacks: [{ id: 'a1', label: '伞面冲击', kind: 'adj', dmg: 2, area: 'fan3', push: 2 },
                           { id: 'shield', label: '撑伞', kind: 'self' }] },
-    dualies:  { name: '熊先生双枪', icon: '✌️', move: 5, desc: '移动5格，射程2伤害2。',
+    dualies:  { name: '特供双枪', move: 5, desc: '移动5格，射程2伤害2。',
                 attacks: [{ id: 'a1', label: '连射', kind: 'tile', range: 2, dmg: 2 }] },
-    splatana: { name: '熊先生刀', icon: '🗡️', move: 2, desc: '横扫：一条直线到底，每格伤害2。',
+    splatana: { name: '特供刀', move: 2, desc: '横扫：一条直线到底，每格伤害2。',
                 attacks: [{ id: 'a1', label: '横扫', kind: 'line', range: 13, dmg: 2, pierce: 99 }] },
   };
 
   const ENEMY = {
-    small:     { name: '小鲑鱼', icon: '🐟', hp: 1, move: 2 },
-    medium:    { name: '中鲑鱼', icon: '🐠', hp: 2, move: 1 },
-    big:       { name: '大鲑鱼', icon: '🐡', hp: 4, move: 1, cleave: true },
-    steelhead: { name: '炸弹鲑', icon: '💣', boss: true, move: 1 },
-    scrapper:  { name: '铁锅', icon: '🛡️', boss: true, hp: 6, move: 2 },
-    maws:      { name: '潜鲨', icon: '🦈', boss: true, hp: 3 },
-    eel:       { name: '大蛇', icon: '🐍', boss: true, hp: 4, move: 2 },
-    flyfish:   { name: '飞鱼', icon: '🚀', boss: true },
-    king:      { name: '大块头', icon: '👑', boss: true, move: 1, cleave: true },
+    small:     { name: '小鱼兵', hp: 1, move: 2 },
+    medium:    { name: '中鱼兵', hp: 2, move: 1 },
+    big:       { name: '大鱼兵', hp: 4, move: 1, cleave: true },
+    steelhead: { name: '引信鱼', boss: true, move: 1 },
+    scrapper:  { name: '盾壳鱼', boss: true, hp: 6, move: 2 },
+    maws:      { name: '地鲨', boss: true, hp: 3 },
+    eel:       { name: '长链鳗', boss: true, hp: 4, move: 2 },
+    flyfish:   { name: '导弹鱼', boss: true },
+    king:      { name: '潮王', boss: true, move: 1, cleave: true },
   };
   const BOSS_TYPES = ['steelhead', 'scrapper', 'maws', 'eel', 'flyfish'];
-  const EVENTS = { normal: '普通夜班', high: '涨潮', low: '退潮', fog: '雾夜', glow: '萤火虫夜', king: '隐藏头目：大块头' };
+  const EVENTS = { normal: '普通夜班', high: '涨潮', low: '退潮', fog: '雾夜', glow: '萤火虫夜', king: '隐藏头目：潮王' };
 
   // ---------- 工具 ----------
   function rng(state) { // mulberry32, 种子存在 state 里
@@ -79,11 +80,24 @@
   const pick = (s, arr) => arr[Math.floor(rng(s) * arr.length)];
   function shuffle(s, arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const key = (x, y) => x + ',' + y;
-  const cheb = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+
   const inB = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   const sgn = (v) => (v > 0 ? 1 : v < 0 ? -1 : 0);
-  const DIRS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  // 六边形工具：轴向坐标 (q,r)
+  const AX = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]]; // 东 东北 西北 西 西南 东南
+  const toAx = (x, y) => [x - (y - (y & 1)) / 2, y];
+  const fromAx = (q, r) => [q + (r - (r & 1)) / 2, r];
+  function hexDist(ax, ay, bx, by) { const a = toAx(ax, ay), b = toAx(bx, by); const dq = a[0] - b[0], dr = a[1] - b[1]; return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2; }
+  function step(x, y, d, n) { n = n || 1; const [q, r] = toAx(x, y); return fromAx(q + AX[d][0] * n, r + AX[d][1] * n); }
+  const neighbors = (x, y) => AX.map((_, d) => step(x, y, d));
+  function dirTo(ax, ay, bx, by) { let best = 0, bd = 1e9; for (let d = 0; d < 6; d++) { const [nx, ny] = step(ax, ay, d); const dd = hexDist(nx, ny, bx, by); if (dd < bd) { bd = dd; best = d; } } return best; }
+  function dirAway(ax, ay, fx, fy) { let best = 0, bd = -1; for (let d = 0; d < 6; d++) { const [nx, ny] = step(ax, ay, d); const dd = hexDist(nx, ny, fx, fy); if (dd > bd) { bd = dd; best = d; } } return best; }
+  function inFront(ex, ey, facing, ax, ay) { // 攻击者是否在正面 180° 范围
+    const a = toAx(ax, ay), e = toAx(ex, ey); const dq = a[0] - e[0], dr = a[1] - e[1]; const [fq, fr] = AX[facing];
+    return dq * fq + dr * fr + (dq + dr) * (fq + fr) > 0;
+  }
 
+  function cheb(ax, ay, bx, by) { return hexDist(ax, ay, bx, by); }
   function isRock(x, y) { return ROCKS.some(r => r[0] === x && r[1] === y); }
   function isBasket(x, y) { return x === BASKET.x && y === BASKET.y; }
   function isWater(s, x, y) { return x < s.waterCols; }
@@ -91,7 +105,7 @@
 
   function weaponOf(p) { return p.weapon.bear ? BEAR_WEAPONS[p.weapon.cls] : WEAPONS[p.weapon.cls]; }
 
-  // 敌人占位表（含大蛇身体）
+  // 敌人占位表（含长链鳗身体）
   function occMap(s) {
     const m = new Map();
     for (const e of s.enemies) {
@@ -109,7 +123,7 @@
   function landNear(s, x, y) {
     x = Math.max(x, s.waterCols);
     if (isLand(s, x, y)) return [x, y];
-    for (let r = 1; r < 6; r++) for (const [dx, dy] of DIRS8) { const nx = x + dx * r, ny = y + dy * r; if (isLand(s, nx, ny)) return [nx, ny]; }
+    for (let r = 1; r < 6; r++) for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) if (hexDist(x, y, xx, yy) === r && isLand(s, xx, yy)) return [xx, yy];
     return [BASKET.x - 1, BASKET.y];
   }
   function addEggs(s, x, y, n) { const [lx, ly] = landNear(s, x, y); const k = key(lx, ly); s.eggs[k] = (s.eggs[k] || 0) + n; }
@@ -121,7 +135,7 @@
       seed: (opts.seed != null ? opts.seed : Math.floor(Math.random() * 1e9)) | 0,
       phase: 'lobby', // lobby | planning | waveEnd | nightEnd
       players: [], enemies: [], eggs: {}, ink: {}, puddles: [], missiles: [],
-      wave: 0, round: 0, roundsPerWave: opts.roundsPerWave || 8, maxWaves: 3, difficulty: opts.difficulty || 'normal',
+      wave: 0, round: 0, roundsPerWave: opts.roundsPerWave || 8, maxWaves: 3,
       waterCols: TIDE.normal, event: 'normal', quota: 0, delivered: 0,
       bossQueue: [], glowTarget: null, nextId: 1, log: [], lastReport: [],
       result: null, waveResults: [], kingWave: false,
@@ -160,6 +174,21 @@
     }
   }
 
+  // 按人数和波次自动调整难度
+  function scaling(n, wave) {
+    n = Math.max(1, n); wave = wave || 1;
+    const quota = Math.max(2, Math.round(1 + 0.7 * n)) + (wave - 1);
+    return {
+      quota,
+      bosses: Math.max(2, Math.ceil(quota / 3) + 1),
+      bossCap: n <= 2 ? 1 : n <= 5 ? 2 : 3,
+      small: Math.ceil(n * 0.5) + (wave >= 3 ? 1 : 0),
+      medium: Math.ceil(n / 4),
+      big: n >= 4 ? (n >= 8 ? 2 : 1) : 0,
+      kingHp: 10 + 4 * n,
+    };
+  }
+
   function startWave(s) {
     s.wave++;
     const n = Math.max(1, s.players.length);
@@ -167,7 +196,7 @@
     s.event = s.kingWave ? 'king' : (s.wave === 1 ? 'normal' : pick(s, ['normal', 'high', 'low', 'fog', 'glow']));
     s.waterCols = s.event === 'high' ? TIDE.high : s.event === 'low' ? TIDE.low : TIDE.normal;
     s.round = 1; s.enemies = []; s.eggs = {}; s.ink = {}; s.puddles = []; s.missiles = [];
-    s.delivered = 0; s.quota = s.kingWave ? 0 : Math.max(2, Math.round((1 + n) * ({ easy: 0.6, normal: 0.8, hard: 1.1 }[s.difficulty] || 0.8)));
+    s.delivered = 0; s.scale = scaling(n, Math.min(s.wave, s.maxWaves)); s.quota = s.kingWave ? 0 : s.scale.quota;
     s.players.forEach((p, i) => {
       const sp = START_SPOTS[i % START_SPOTS.length];
       p.x = sp[0]; p.y = sp[1]; p.downed = false; p.carrying = false; p.subUsed = false; p.charged = false;
@@ -176,13 +205,13 @@
     // 头目排程
     s.bossQueue = [];
     if (s.event !== 'glow' && !s.kingWave) {
-      const count = 2 + Math.ceil(n / 2);
+      const count = s.scale.bosses;
       let types = [];
       for (let i = 0; i < count; i++) { if (!types.length) types = shuffle(s, BOSS_TYPES); s.bossQueue.push({ type: types.pop(), round: 1 + Math.floor(i * 5 / count) }); }
     }
     s.glowTarget = s.event === 'glow' ? pick(s, s.players).id : null;
     s.log = [];
-    log(s, `第 ${s.wave} 波：${EVENTS[s.event]}` + (s.kingWave ? '！全员发放熊先生武器！' : `，配额 ${s.quota} 颗金蛋`), true);
+    log(s, `第 ${s.wave} 波：${EVENTS[s.event]}` + (s.kingWave ? '！全员发放社长特供武器！' : `，配额 ${s.quota} 颗金蛋`), true);
     if (s.kingWave) spawnEnemy(s, 'king');
     spawnRound(s);
     s.phase = 'planning';
@@ -204,26 +233,27 @@
     const n = s.players.length;
     const e = { id: s.nextId++, type, x: t[0], y: t[1], hp: d.hp || 0, maxHp: d.hp || 0 };
     if (type === 'steelhead') { e.timer = 0; e.raised = false; e.fuse = 0; e.bombDmg = 0; }
-    if (type === 'scrapper') { e.facing = [1, 0]; }
+    if (type === 'scrapper') { e.facing = 0; }
     if (type === 'maws') { e.hidden = true; e.marker = null; e.exposed = false; }
     if (type === 'eel') { e.segs = [[t[0], t[1]], [t[0], t[1]], [t[0], t[1]], [t[0], t[1]], [t[0], t[1]]]; const al = s.players.filter(p => !p.downed); e.target = al.length ? pick(s, al).id : null; }
     if (type === 'flyfish') { e.pods = 2; e.x = Math.min(e.x + 1, W - 1); if (occMap(s).has(key(e.x, e.y))) e.x = t[0]; }
-    if (type === 'king') { e.hp = e.maxHp = 12 + 4 * n; }
+    if (type === 'king') { e.hp = e.maxHp = scaling(n).kingHp; }
     s.enemies.push(e);
-    if (d.boss) log(s, `⚠️ 头目出现：${d.name}！`, true);
+    if (d.boss) log(s, `头目出现：${d.name}！`, true);
     return e;
   }
   function spawnRound(s) {
     const n = Math.max(1, s.players.length);
     const r = s.round;
     if (r >= s.roundsPerWave) return; // 最后一回合不再刷
-    let small = Math.ceil(n / 2), medium = r % 2 === 0 ? Math.ceil(n / 4) : 0, big = (r === 3 && n >= 4) ? 1 : 0;
+    const sc = s.scale || scaling(n, s.wave);
+    let small = sc.small, medium = r % 2 === 0 ? sc.medium : 0, big = (r === 3 || (r === 6 && sc.big > 1)) && sc.big ? 1 : 0;
     if (s.event === 'glow') { small *= 2; medium += 1; }
     if (s.kingWave) { medium = 0; big = 0; }
     for (let i = 0; i < small; i++) spawnEnemy(s, 'small');
     for (let i = 0; i < medium; i++) spawnEnemy(s, 'medium');
     for (let i = 0; i < big; i++) spawnEnemy(s, 'big');
-    const cap = n <= 3 ? 2 : n <= 6 ? 3 : 4;
+    const cap = sc.bossCap;
     const aliveBoss = () => s.enemies.filter(e => !e.dead && ENEMY[e.type].boss).length;
     for (const b of s.bossQueue) {
       if (!b.done && b.round <= r && aliveBoss() < cap) { if (spawnEnemy(s, b.type)) b.done = true; }
@@ -242,8 +272,8 @@
       q.sort((a, b) => a[0] - b[0]);
       const [d, x, y] = q.shift();
       if (d > (dist.get(key(x, y)) ?? Infinity)) continue;
-      for (const [dx, dy] of DIRS8) {
-        const nx = x + dx, ny = y + dy, k = key(nx, ny);
+      for (const [nx, ny] of neighbors(x, y)) {
+        const k = key(nx, ny);
         if (!isLand(s, nx, ny) || occ.has(k)) continue;
         const c = d + (p.downed ? 3 : (s.ink[k] ? 2 : 3));
         if (c > budget) continue;
@@ -258,17 +288,16 @@
   }
 
   // ---------- 动作 ----------
-  function lineTiles(s, fx, fy, dx, dy, range) {
+  function lineTiles(s, fx, fy, d, range) {
     const out = [];
-    for (let i = 1; i <= range; i++) { const x = fx + dx * i, y = fy + dy * i; if (!inB(x, y) || isRock(x, y) || isBasket(x, y)) break; out.push([x, y]); }
+    for (let i = 1; i <= range; i++) { const [x, y] = step(fx, fy, d, i); if (!inB(x, y) || isRock(x, y) || isBasket(x, y)) break; out.push([x, y]); }
     return out;
   }
   function areaTiles(kind, x, y, fx, fy) {
-    if (kind === '3x3') { const o = []; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (inB(x + dx, y + dy)) o.push([x + dx, y + dy]); return o; }
+    if (kind === '3x3') { return [[x, y]].concat(neighbors(x, y)).filter(t => inB(t[0], t[1])); } // 半径1（7格）
     if (kind === 'fan3') {
-      const dx = x - fx, dy = y - fy; const o = [[x, y]];
-      if (dx === 0 || dy === 0) { o.push([x + dy, y + dx], [x - dy, y - dx]); } else { o.push([fx + dx, fy], [fx, fy + dy]); }
-      return o.filter(t => inB(t[0], t[1]));
+      const d = dirTo(fx, fy, x, y);
+      return [step(fx, fy, d), step(fx, fy, (d + 5) % 6), step(fx, fy, (d + 1) % 6)].filter(t => inB(t[0], t[1]));
     }
     return [[x, y]];
   }
@@ -294,20 +323,20 @@
       let targets;
       if (a.kind === 'tile') targets = tilesInRange(s, fx, fy, a.range, (x, y) => !isRock(x, y) && !isBasket(x, y));
       else if (a.kind === 'adj') targets = tilesInRange(s, fx, fy, 1, (x, y) => !isRock(x, y) && !isBasket(x, y));
-      else if (a.kind === 'line') targets = DIRS8.map(([dx, dy]) => lineTiles(s, fx, fy, dx, dy, a.range)).flat();
+      else if (a.kind === 'line') targets = [0, 1, 2, 3, 4, 5].map(d => lineTiles(s, fx, fy, d, a.range)).flat();
       opts.push({ id: a.id, label: a.label + (a.noMove ? '' : ''), targets, noMove: !!a.noMove });
     }
-    if (!p.weapon.bear && !p.subUsed) opts.push({ id: 'bomb', label: '💣 扔炸弹（每波1次）', targets: tilesInRange(s, fx, fy, 3, (x, y) => !isRock(x, y) && !isBasket(x, y)) });
-    if (p.specialsLeft > 0) opts.push({ id: 'special', label: `🌪️ 大招·墨汁台风（剩${p.specialsLeft}）`, targets: null });
+    if (!p.weapon.bear && !p.subUsed) opts.push({ id: 'bomb', label: '扔炸弹（每波1次）', targets: tilesInRange(s, fx, fy, 3, (x, y) => !isRock(x, y) && !isBasket(x, y)) });
+    if (p.specialsLeft > 0) opts.push({ id: 'special', label: `大招·墨汁台风（剩${p.specialsLeft}）`, targets: null });
     if (!p.carrying) {
       const eg = tilesInRange(s, fx, fy, 1, (x, y) => (s.eggs[key(x, y)] || 0) > 0);
       if (s.eggs[key(fx, fy)]) eg.push([fx, fy]);
-      if (eg.length) opts.push({ id: 'pickup', label: '🥚 捡金蛋', targets: eg });
+      if (eg.length) opts.push({ id: 'pickup', label: '捡金蛋', targets: eg });
     } else {
-      opts.push({ id: 'throw', label: '🧺 投蛋（射程3，投进蛋篮得分）', targets: tilesInRange(s, fx, fy, 3, (x, y) => isBasket(x, y) || isLand(s, x, y)) });
+      opts.push({ id: 'throw', label: '投蛋（射程3，投进蛋篮得分）', targets: tilesInRange(s, fx, fy, 3, (x, y) => isBasket(x, y) || isLand(s, x, y)) });
     }
     const downed = s.players.filter(q => q.downed && q.id !== p.id && cheb(q.x, q.y, fx, fy) <= 1).map(q => [q.x, q.y]);
-    if (downed.length) opts.push({ id: 'revive', label: '🛟 救起队友', targets: downed });
+    if (downed.length) opts.push({ id: 'revive', label: '救起队友', targets: downed });
     opts.push({ id: 'none', label: '不行动', targets: null });
     return opts;
   }
@@ -325,8 +354,8 @@
     const hitSet = new Set();
     for (const [x, y] of ev.tiles) {
       if (ev.ink !== false && isLand(s, x, y)) s.ink[key(x, y)] = 1;
-      // 潜鲨：炸弹炸到标记 = 秒杀
-      if (ev.bomb) for (const e of s.enemies) if (!e.dead && e.type === 'maws' && e.hidden && e.marker && e.marker[0] === x && e.marker[1] === y) { killEnemy(s, e, ev.src, '炸弹塞进了潜鲨嘴里！', report); }
+      // 地鲨：炸弹炸到标记 = 秒杀
+      if (ev.bomb) for (const e of s.enemies) if (!e.dead && e.type === 'maws' && e.hidden && e.marker && e.marker[0] === x && e.marker[1] === y) { killEnemy(s, e, ev.src, '炸弹塞进了地鲨嘴里！', report); }
       const o = occ.get(key(x, y)); if (!o) continue;
       const e = o.e; if (e.dead) continue;
       const hk = e.id + ':' + key(x, y);
@@ -342,8 +371,7 @@
         return;
       case 'scrapper': {
         if (!ev.lob && !ev.bomb && !ev.special && ev.from) {
-          const rx = ev.from[0] - e.x, ry = ev.from[1] - e.y;
-          if (rx * e.facing[0] + ry * e.facing[1] > 0) { report.push(`${name}的正面挡住了攻击，绕到侧面或背后！`); return; }
+          if (inFront(e.x, e.y, e.facing, ev.from[0], ev.from[1])) { report.push(`${name}的正面挡住了攻击，绕到侧面或背后！`); return; }
         }
         break;
       }
@@ -351,15 +379,15 @@
         if (part !== 'tail') { report.push(`${name}的身体刀枪不入，打尾巴上的驾驶员！`); return; }
         break;
       case 'flyfish':
-        if (ev.bomb && !ev._ffUsed) { ev._ffUsed = true; e.pods--; report.push(`💥 飞鱼的导弹舱被炸掉一个（剩 ${e.pods}）`); if (e.pods <= 0) killEnemy(s, e, ev.src, null, report); }
-        else if (!ev.bomb) report.push('飞鱼只能用炸弹炸导弹舱！');
+        if (ev.bomb && !ev._ffUsed) { ev._ffUsed = true; e.pods--; report.push(`导弹鱼的导弹舱被炸掉一个（剩 ${e.pods}）`); if (e.pods <= 0) killEnemy(s, e, ev.src, null, report); }
+        else if (!ev.bomb) report.push('导弹鱼只能用炸弹炸导弹舱！');
         return;
       case 'maws':
         if (e.hidden) return;
         break;
     }
     e.hp -= ev.dmg;
-    if (ev.push && !ENEMY[e.type].boss && ev.from) e._push = [sgn(e.x - ev.from[0]), sgn(e.y - ev.from[1]), ev.push];
+    if (ev.push && !ENEMY[e.type].boss && ev.from) e._push = [dirAway(e.x, e.y, ev.from[0], ev.from[1]), ev.push];
     if (e.hp <= 0) killEnemy(s, e, ev.src, null, report);
   }
   function killEnemy(s, e, src, msg, report) {
@@ -370,8 +398,8 @@
     let pos = [e.x, e.y];
     if (e.type === 'eel') pos = e.segs[e.segs.length - 1];
     if (e.type === 'maws' && e.marker) pos = e.marker;
-    if (d.boss && e.type !== 'king') { addEggs(s, pos[0], pos[1], 3); report.push((msg ? msg + ' ' : '') + `✅ 击败${d.name}！掉落 3 颗金蛋`); }
-    else if (e.type === 'king') report.push('👑 大块头被打倒了！！');
+    if (d.boss && e.type !== 'king') { addEggs(s, pos[0], pos[1], 3); report.push((msg ? msg + ' ' : '') + `击败${d.name}！掉落 3 颗金蛋`); }
+    else if (e.type === 'king') report.push('潮王被打倒了！！');
     else if (s.event === 'glow' && e.type === 'medium') addEggs(s, pos[0], pos[1], 1);
   }
 
@@ -379,11 +407,11 @@
     if (p.downed) return;
     // 伞的保护
     const sh = s.shields.find(z => !z.used && cheb(z.x, z.y, p.x, p.y) <= 1);
-    if (sh) { sh.used = true; report.push(`☂️ ${sh.name}的伞替 ${p.name} 挡下了${cause}`); return; }
+    if (sh) { sh.used = true; report.push(`${sh.name}的伞替 ${p.name} 挡下了${cause}`); return; }
     p.downed = true; p.charged = false; p.stats.downs++;
-    report.push(`🛟 ${p.name} 被${cause}击倒了！`);
+    report.push(`${p.name} 被${cause}击倒了！`);
     if (p.carrying) { p.carrying = false; addEggs(s, p.x, p.y, 1); report.push(`${p.name} 掉了手里的金蛋`); }
-    if (p.weapon.bear && s.delivered > 0) { s.delivered--; p.stats.bearLoss++; report.push(`🐻 损坏公司财产！蛋篮扣 1 颗金蛋`); }
+    if (p.weapon.bear && s.delivered > 0) { s.delivered--; p.stats.bearLoss++; report.push(`损坏公司财产！蛋篮扣 1 颗金蛋`); }
   }
 
   // ---------- 敌人 AI ----------
@@ -402,8 +430,8 @@
     const q = [[sx, sy]]; let found = null;
     while (q.length && !found) {
       const [x, y] = q.shift();
-      for (const [dx, dy] of DIRS8) {
-        const nx = x + dx, ny = y + dy, k = key(nx, ny);
+      for (const [nx, ny] of neighbors(x, y)) {
+        const k = key(nx, ny);
         if (prev.has(k) || !enemyPassable(s, nx, ny, e, occ)) continue;
         prev.set(k, key(x, y)); if (goal(nx, ny)) { found = k; break; } q.push([nx, ny]);
       }
@@ -421,25 +449,25 @@
   function adjacentAlive(s, x, y) { return s.players.filter(p => !p.downed && cheb(p.x, p.y, x, y) <= 1); }
 
   function enemyPhase(s, report) {
-    // 先结算上回合预警的飞鱼导弹
-    for (const m of s.missiles) for (const p of s.players) if (!p.downed && cheb(p.x, p.y, m.x, m.y) <= 1) downPlayer(s, p, '飞鱼导弹', report);
+    // 先结算上回合预警的导弹鱼导弹
+    for (const m of s.missiles) for (const p of s.players) if (!p.downed && cheb(p.x, p.y, m.x, m.y) <= 1) downPlayer(s, p, '导弹鱼导弹', report);
     s.missiles = [];
     const list = s.enemies.filter(e => !e.dead).sort((a, b) => a.id - b.id);
     for (const e of list) {
       if (e.dead) continue;
       const d = ENEMY[e.type];
-      if (e._push) { const [dx, dy, n] = e._push; for (let i = 0; i < n; i++) { if (enemyPassable(s, e.x + dx, e.y + dy, e, occMap(s))) { e.x += dx; e.y += dy; } } e._push = null; continue; }
+      if (e._push) { const [d, n] = e._push; for (let i = 0; i < n; i++) { const [nx, ny] = step(e.x, e.y, d); if (enemyPassable(s, nx, ny, e, occMap(s))) { e.x = nx; e.y = ny; } } e._push = null; continue; }
       switch (e.type) {
         case 'maws': {
           if (e.exposed) { e.exposed = false; e.hidden = true; e.marker = null; break; }
           if (e.marker) {
             const [mx, my] = e.marker;
-            report.push('🦈 潜鲨破土而出！');
-            for (const p of s.players) if (!p.downed && cheb(p.x, p.y, mx, my) <= 1) downPlayer(s, p, '潜鲨', report);
+            report.push('地鲨破土而出！');
+            for (const p of s.players) if (!p.downed && cheb(p.x, p.y, mx, my) <= 1) downPlayer(s, p, '地鲨', report);
             e.hidden = false; e.exposed = true; e.x = mx; e.y = my; e.marker = null;
           } else {
             const al = s.players.filter(p => !p.downed);
-            if (al.length) { const t = pick(s, al); e.marker = [t.x, t.y]; report.push(`🦈 潜鲨盯上了 ${t.name} 脚下！在标记上扔炸弹，或者快跑！`); }
+            if (al.length) { const t = pick(s, al); e.marker = [t.x, t.y]; report.push(`地鲨盯上了 ${t.name} 脚下！在标记上扔炸弹，或者快跑！`); }
           }
           break;
         }
@@ -447,16 +475,16 @@
           if (e.x < s.waterCols + 1) { const st = stepsToward(s, e, e.x, e.y, [{ x: BASKET.x, y: BASKET.y }], 1); if (st.length) { e.x = st[0][0]; e.y = st[0][1]; } }
           const al = shuffle(s, s.players.filter(p => !p.downed)).slice(0, e.pods);
           for (const p of al) s.missiles.push({ x: p.x, y: p.y });
-          if (al.length) report.push(`🚀 飞鱼锁定了 ${al.map(p => p.name).join('、')}，下回合导弹落地（3×3）！`);
+          if (al.length) report.push(`导弹鱼锁定了 ${al.map(p => p.name).join('、')}，下回合导弹落地（3×3）！`);
           break;
         }
         case 'eel': {
           let t = s.players.find(p => p.id === e.target && !p.downed);
-          if (!t) { const al = s.players.filter(p => !p.downed); t = al.length ? pick(s, al) : null; e.target = t ? t.id : null; if (t) report.push(`🐍 大蛇改追 ${t.name}！`); }
+          if (!t) { const al = s.players.filter(p => !p.downed); t = al.length ? pick(s, al) : null; e.target = t ? t.id : null; if (t) report.push(`长链鳗改追 ${t.name}！`); }
           if (!t) break;
           const h = e.segs[0];
           if (cheb(h[0], h[1], t.x, t.y) <= 1) {
-            downPlayer(s, t, '大蛇', report);
+            downPlayer(s, t, '长链鳗', report);
             const al = s.players.filter(p => !p.downed && p.id !== t.id); if (al.length) { e.target = pick(s, al).id; }
           } else {
             const st = stepsToward(s, e, h[0], h[1], [t], ENEMY.eel.move);
@@ -469,14 +497,14 @@
           if (e.raised) {
             e.fuse--;
             if (e.fuse <= 0) {
-              report.push('💣 炸弹鲑的炸弹爆炸了！');
-              for (const p of s.players) if (!p.downed && cheb(p.x, p.y, e.x, e.y) <= 2) downPlayer(s, p, '炸弹鲑的炸弹', report);
+              report.push('引信鱼的炸弹爆炸了！');
+              for (const p of s.players) if (!p.downed && cheb(p.x, p.y, e.x, e.y) <= 2) downPlayer(s, p, '引信鱼的炸弹', report);
               e.raised = false; e.timer = 0;
             }
             break;
           }
           e.timer++;
-          if (e.timer >= 2) { e.raised = true; e.fuse = 2; e.bombDmg = 0; report.push('💣 炸弹鲑举起了炸弹！同一回合打它 3 点伤害就能引爆，2 回合后会炸周围 2 格！'); break; }
+          if (e.timer >= 2) { e.raised = true; e.fuse = 2; e.bombDmg = 0; report.push('引信鱼举起了炸弹！同一回合打它 3 点伤害就能引爆，2 回合后会炸周围 2 格！'); break; }
           genericMove(s, e, report);
           break;
         }
@@ -499,10 +527,10 @@
     }
     const st = stepsToward(s, e, e.x, e.y, tg, d.move || 1);
     for (const [x, y] of st) {
-      if (e.type === 'scrapper') e.facing = [sgn(x - e.x), sgn(y - e.y)];
+      if (e.type === 'scrapper') e.facing = dirTo(e.x, e.y, x, y);
       e.x = x; e.y = y; delete s.ink[key(x, y)];
     }
-    if (e.type === 'scrapper' && !st.length && tg.length) { const t = tg[0]; e.facing = [sgn(t.x - e.x), sgn(t.y - e.y)]; }
+    if (e.type === 'scrapper' && !st.length && tg.length) { const t = tg[0]; e.facing = dirTo(e.x, e.y, t.x, t.y); }
   }
 
   // ---------- 回合结算 ----------
@@ -518,7 +546,7 @@
     const moves = [];
     for (const p of s.players) {
       const o = orders[p.id];
-      if (!o) { p.stats.idle++; report.push(`😴 ${p.name} 发呆了一回合（扣工资！）`); continue; }
+      if (!o) { p.stats.idle++; report.push(`${p.name} 发呆了一回合（扣工资！）`); continue; }
       const wp = weaponOf(p);
       let dest = o.move;
       const act = wp.attacks.find(a => a.id === (o.action && o.action.id));
@@ -541,28 +569,28 @@
       const o = orders[p.id]; if (!o || !o.action || p.downed) continue;
       const a = o.action; const wp = weaponOf(p); const t = a.target;
       switch (a.id) {
-        case 'shield': s.shields.push({ x: p.x, y: p.y, used: false, name: p.name }); report.push(`☂️ ${p.name} 撑开了伞`); break;
-        case 'charge': p.charged = true; report.push(`🌀 ${p.name} 的加特林蓄力完成`); break;
+        case 'shield': s.shields.push({ x: p.x, y: p.y, used: false, name: p.name }); report.push(`${p.name} 撑开了伞`); break;
+        case 'charge': p.charged = true; report.push(`${p.name} 的加特林蓄力完成`); break;
         case 'special':
-          if (p.specialsLeft > 0) { p.specialsLeft--; report.push(`🌪️ ${p.name} 放出大招·墨汁台风！`, ); dealDamage(s, { tiles: tilesInRange(s, p.x, p.y, 2), dmg: 2, src: p.id, special: true, from: [p.x, p.y] }, report); }
+          if (p.specialsLeft > 0) { p.specialsLeft--; report.push(`${p.name} 放出大招·墨汁台风！`, ); dealDamage(s, { tiles: tilesInRange(s, p.x, p.y, 2), dmg: 2, src: p.id, special: true, from: [p.x, p.y] }, report); }
           break;
         case 'bomb':
-          if (!p.weapon.bear && !p.subUsed && t && cheb(t[0], t[1], p.x, p.y) <= 3) { p.subUsed = true; report.push(`💣 ${p.name} 扔出炸弹`); dealDamage(s, { tiles: areaTiles('3x3', t[0], t[1]), dmg: 2, src: p.id, bomb: true, from: [p.x, p.y] }, report); }
+          if (!p.weapon.bear && !p.subUsed && t && cheb(t[0], t[1], p.x, p.y) <= 3) { p.subUsed = true; report.push(`${p.name} 扔出炸弹`); dealDamage(s, { tiles: areaTiles('3x3', t[0], t[1]), dmg: 2, src: p.id, bomb: true, from: [p.x, p.y] }, report); }
           break;
         case 'pickup':
-          if (!p.carrying && t && cheb(t[0], t[1], p.x, p.y) <= 1 && (s.eggs[key(t[0], t[1])] || 0) > 0) { s.eggs[key(t[0], t[1])]--; if (!s.eggs[key(t[0], t[1])]) delete s.eggs[key(t[0], t[1])]; p.carrying = true; report.push(`🥚 ${p.name} 捡起金蛋`); }
+          if (!p.carrying && t && cheb(t[0], t[1], p.x, p.y) <= 1 && (s.eggs[key(t[0], t[1])] || 0) > 0) { s.eggs[key(t[0], t[1])]--; if (!s.eggs[key(t[0], t[1])]) delete s.eggs[key(t[0], t[1])]; p.carrying = true; report.push(`${p.name} 捡起金蛋`); }
           else report.push(`${p.name} 没捡到蛋`);
           break;
         case 'throw':
           if (p.carrying && t && cheb(t[0], t[1], p.x, p.y) <= 3) {
             p.carrying = false;
-            if (isBasket(t[0], t[1])) { s.delivered++; p.stats.eggs++; report.push(`🧺 ${p.name} 投进一颗金蛋！（${s.delivered}/${s.quota}）`); }
+            if (isBasket(t[0], t[1])) { s.delivered++; p.stats.eggs++; report.push(`${p.name} 投进一颗金蛋！（${s.delivered}/${s.quota}）`); }
             else { addEggs(s, t[0], t[1], 1); report.push(`${p.name} 把金蛋扔给了队友`); }
           }
           break;
         case 'revive': {
           const q = s.players.find(z => z.downed && t && z.x === t[0] && z.y === t[1]) || s.players.find(z => z.downed && z.id !== p.id && cheb(z.x, z.y, p.x, p.y) <= 1);
-          if (q && cheb(q.x, q.y, p.x, p.y) <= 1) { q.downed = false; p.stats.revives++; report.push(`🛟 ${p.name} 救起了 ${q.name}`); }
+          if (q && cheb(q.x, q.y, p.x, p.y) <= 1) { q.downed = false; p.stats.revives++; report.push(`${p.name} 救起了 ${q.name}`); }
           else report.push(`${p.name} 想救人但够不着`);
           break;
         }
@@ -571,8 +599,9 @@
           if (at.needCharge) { if (!p.charged) break; p.charged = false; }
           let tiles;
           if (at.kind === 'line') {
-            const dx = sgn(t[0] - p.x), dy = sgn(t[1] - p.y); if (!dx && !dy) break;
-            const line = lineTiles(s, p.x, p.y, dx, dy, at.range);
+            let line = null;
+            for (let d = 0; d < 6 && !line; d++) { const lt = lineTiles(s, p.x, p.y, d, at.range); if (lt.some(z => z[0] === t[0] && z[1] === t[1])) line = lt; }
+            if (!line) { report.push(`${p.name} 的攻击打不到那里`); break; }
             // 穿透数量限制
             const occ = occMap(s); tiles = []; let hits = 0;
             for (const tl of line) { tiles.push(tl); if (occ.has(key(tl[0], tl[1]))) { hits++; if (hits >= (at.pierce || 1)) break; } }
@@ -585,10 +614,10 @@
         }
       }
     }
-    // 炸弹鲑判定
+    // 引信鱼判定
     for (const e of s.enemies) if (!e.dead && e.type === 'steelhead' && e.raised) {
       if (e.bombDmg >= 3) {
-        report.push('💥 炸弹鲑的炸弹被引爆，把它自己炸飞了！');
+        report.push('引信鱼的炸弹被引爆，把它自己炸飞了！');
         const near = s.enemies.filter(z => !z.dead && z !== e && cheb(z.x, z.y, e.x, e.y) <= 2);
         killEnemy(s, e, null, null, report);
         near.forEach(z => applyHit(s, z, 'body', { dmg: 2, special: true }, report));
@@ -597,13 +626,13 @@
     if (s.kingWave && s.enemies.some(e => e.type === 'king' && e.dead)) { s.lastReport = report; return endWave(s, true); }
     // 3. 敌人行动
     enemyPhase(s, report);
-    if (s.event === 'glow' && s.round % 2 === 0) { const al = s.players.filter(p => !p.downed); if (al.length) { s.glowTarget = pick(s, al).id; report.push(`✨ 萤火虫飞向了 ${al.find(p => p.id === s.glowTarget).name}！`); } }
+    if (s.event === 'glow' && s.round % 2 === 0) { const al = s.players.filter(p => !p.downed); if (al.length) { s.glowTarget = pick(s, al).id; report.push(`萤火虫飞向了 ${al.find(p => p.id === s.glowTarget).name}！`); } }
     s.enemies = s.enemies.filter(e => !e.dead);
     s.lastReport = report;
     report.forEach(t => log(s, t));
     // 4. 判定
     if (s.players.length && s.players.every(p => p.downed)) return endWave(s, false, '全员倒地');
-    if (s.round >= s.roundsPerWave) return endWave(s, s.kingWave ? false : s.delivered >= s.quota, s.kingWave ? '大块头没被打倒' : '配额未达成');
+    if (s.round >= s.roundsPerWave) return endWave(s, s.kingWave ? false : s.delivered >= s.quota, s.kingWave ? '潮王没被打倒' : '配额未达成');
     s.round++;
     spawnRound(s);
     s.orders = {};
@@ -612,8 +641,8 @@
   function endWave(s, ok, why) {
     s.waveResults.push({ wave: s.wave, event: s.event, ok, delivered: s.delivered, quota: s.quota });
     s.orders = {};
-    if (!ok) { log(s, `❌ 第 ${s.wave} 波失败：${why}`, true); return endNight(s, false); }
-    log(s, s.kingWave ? '👑 击败隐藏头目！' : `✅ 第 ${s.wave} 波完成！交了 ${s.delivered}/${s.quota} 颗金蛋`, true);
+    if (!ok) { log(s, `第 ${s.wave} 波失败：${why}`, true); return endNight(s, false); }
+    log(s, s.kingWave ? '击败隐藏头目！' : `第 ${s.wave} 波完成！交了 ${s.delivered}/${s.quota} 颗金蛋`, true);
     if (s.kingWave) return endNight(s, true);
     if (s.wave >= s.maxWaves) {
       if (rng(s) < 1 / 3) { s.phase = 'waveEnd'; s.nextIsKing = true; log(s, '……地面在震动。好像有什么大家伙来了。', true); return; }
@@ -626,7 +655,7 @@
   function endNight(s, ok) {
     s.phase = 'nightEnd';
     const cleared = s.waveResults.filter(w => w.ok).length;
-    const silly = ['制服清洗费', '熊先生雕像维护费', '鲑鱼精神损失费', '夜班盒饭费', '救生圈充气费', '蛋篮折旧费', '无线电噪音税'];
+    const silly = ['制服清洗费', '社长雕像维护费', '鱼兵精神损失费', '夜班盒饭费', '救生圈充气费', '蛋篮折旧费', '无线电噪音税'];
     const slips = s.players.map(p => {
       const lines = [];
       lines.push(['基本工资（完成波数×80）', cleared * 80]);
@@ -640,8 +669,8 @@
       const total = lines.reduce((a, l) => a + l[1], 0);
       return { id: p.id, name: p.name, color: p.color, lines, total };
     });
-    s.result = { ok, cleared, slips, rank: ok ? '打工评级 ⬆️ 上升！' : (cleared >= 2 ? '打工评级 ➡️ 保持' : '打工评级 ⬇️ 下降……') };
-    log(s, ok ? '🎉 夜班结束，全员平安下班！' : '🚁 夜班失败，熊先生派直升机来接人了……', true);
+    s.result = { ok, cleared, slips, rank: ok ? '打工评级 上升！' : (cleared >= 2 ? '打工评级 保持' : '打工评级 下降……') };
+    log(s, ok ? '夜班结束，全员平安下班！' : '夜班失败，社长派直升机来接人了……', true);
   }
 
   // ---------- 视图（发给玩家/主屏幕，处理雾） ----------
@@ -689,7 +718,7 @@
 
   const api = { W, H, BASKET, ROCKS, WEAPONS, BEAR_WEAPONS, ENEMY, EVENTS,
     createGame, addPlayer, removePlayer, startNight, startWave, nextWave, submitOrder, resolveRound,
-    legalMoves, actionOptions, viewFor, cheb, key };
+    legalMoves, actionOptions, viewFor, cheb, key, scaling, hexDist, neighbors, step, AX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Grizz = api;
 })(typeof window !== 'undefined' ? window : globalThis);
