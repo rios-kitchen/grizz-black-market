@@ -12,16 +12,16 @@
  * ============================================================ */
 window.SKIN = {
   text: {
-    title: '熊先生夜班',               // 游戏名
-    subtitle: 'NIGHT SHIFT · 合作打工桌游',
+    title: '熊先生收购站',             // 游戏名
+    subtitle: 'GRIZZCO FISH MARKET · 2–6 人收鱼桌游',
     company: '熊先生商会',           // 工资单抬头
     boss: '熊先生',                 // 雇主的称呼
-    currency: '熊先生点数',             // 工资单货币
+    currency: '分',                    // 结算单上的分数单位
     special: '熊先生印章',          // 强化武器的统称前缀（具体名字见下面的 specialWeaponNames）
     mob: '鱼兵',                    // 杂兵的统称
   },
 
-  // 敌人名字
+  // 鲑鱼名字：small/medium/big/steelhead 是四种用来收购的鱼，scrapper/maws/flyfish/eel/king 是可以讨伐的头目
   names: {
     small: '小鲑鱼',
     medium: '鲑鱼',

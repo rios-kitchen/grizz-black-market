@@ -1,108 +1,13 @@
-/* 熊先生夜班 — 六边形棋盘 SVG 渲染（主屏幕和手机共用；贴纸涂鸦风） */
+/* 熊先生收购站 — 画面组件（主屏幕和手机共用）：头像、鱼、装备卡、渔网、头目、回转传送带 */
 (function (root) {
   'use strict';
   const G = root.Grizz;
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const R = 40, SQ3 = Math.sqrt(3), HW = SQ3 * R; // 六边形半径、宽
-  const cx = (x, y) => HW * (x + 0.5 * (y & 1)) + HW / 2;
-  const cy = (x, y) => R + 1.5 * R * y;
   const hexPts = (r) => { const p = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); p.push((r * Math.cos(a)).toFixed(1) + ',' + (r * Math.sin(a)).toFixed(1)); } return p.join(' '); };
-  const HEX = hexPts(R - 1.5), HEX_IN = hexPts(R - 6), HEX_SHEET = hexPts(R + 7);
-  const INK = '#ff5c2b';
-
-  function rnd(seed) { let t = (seed * 2654435761) >>> 0 || 1; return () => { t ^= t << 13; t ^= t >>> 17; t ^= t << 5; return ((t >>> 0) % 10000) / 10000; }; }
-  function blob(x, y, r, seed) {
-    const f = rnd(seed + 7), n = 9; let d = '';
-    for (let i = 0; i < n; i++) {
-      const a = i / n * Math.PI * 2, rr = r * (0.72 + f() * 0.45);
-      d += (i === 0 ? 'M' : 'L') + (Math.cos(a) * rr).toFixed(1) + ',' + (Math.sin(a) * rr).toFixed(1);
-    }
-    let drops = '';
-    for (let i = 0; i < 2; i++) { const a = f() * 6.28, dd = r * (1.05 + f() * 0.25); drops += `<circle cx="${(Math.cos(a) * dd).toFixed(1)}" cy="${(Math.sin(a) * dd).toFixed(1)}" r="${(2 + f() * 3).toFixed(1)}"/>`; }
-    const hx = -r * 0.28, hy = -r * 0.3; // 墨汁表面的高光，让它看起来湿亮
-    return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><path d="${d}Z" stroke-linejoin="round"/>${drops}` +
-      `<ellipse cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" rx="${(r * 0.22).toFixed(1)}" ry="${(r * 0.12).toFixed(1)}" transform="rotate(-30 ${hx.toFixed(1)} ${hy.toFixed(1)})" fill="#fff" opacity=".45"/></g>`;
-  }
-
-  // ---------- 地面上的随手涂鸦（贴纸涂鸦风格的装饰，按格子位置固定，不随机跳动） ----------
-  const DOODLES = [
-    '<path d="M-10,-4 Q-5,-12 0,-4 T10,-4" />',                                   // 波浪线
-    '<path d="M-7,-7 L7,7 M7,-7 L-7,7" />',                                        // 叉
-    '<path d="M0,-9 L2.6,-2.6 L9,-2 L4,2.4 L5.6,9 L0,5.4 L-5.6,9 L-4,2.4 L-9,-2 L-2.6,-2.6Z" />', // 星
-    '<path d="M-10,4 L6,-6 M6,-6 L0,-7 M6,-6 L4,0" />',                            // 箭头
-    '<circle r="6" /><circle r="1.5" />',                                        // 圈
-    '<path d="M-9,0 C-9,-9 9,-9 9,0 C9,6 -3,6 -3,0 C-3,-3 3,-3 3,0" />',          // 螺旋
-  ];
-  const doodleAt = (x, y, X, Y) => {
-    const f = rnd(x * 97 + y * 13 + 5);
-    if (f() > 0.3) return '';
-    const d = DOODLES[Math.floor(f() * DOODLES.length)], col = ['#fff', '#c8f53d', '#33d6ff', '#ff5c2b'][Math.floor(f() * 4)];
-    const dx = (f() - 0.5) * 30, dy = (f() - 0.5) * 30, rot = Math.floor(f() * 360);
-    return `<g transform="translate(${(X + dx).toFixed(1)},${(Y + dy).toFixed(1)}) rotate(${rot})" stroke="${col}">${d}</g>`;
-  };
-
-  // ---------- 原创图形（symbol，坐标系 -50..50） ----------
-  const fishBody = (fill, belly, extra) => `
-    <path d="M-34,0 C-30,-22 8,-26 26,-8 L40,-20 L36,0 L40,20 L26,8 C8,26 -30,22 -34,0Z" fill="${fill}" stroke="#120a1f" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M-26,6 C-14,16 6,16 18,6" fill="none" stroke="${belly}" stroke-width="5" stroke-linecap="round"/>
-    ${extra || ''}
-    <circle cx="-16" cy="-6" r="8" fill="#fff8d6" stroke="#120a1f" stroke-width="3"/><circle cx="-18" cy="-5" r="3.5" fill="#120a1f"/>
-    <path d="M-27,-16 L-8,-11" stroke="#120a1f" stroke-width="4" stroke-linecap="round"/>
-    <path d="M-33,4 L-28,8 L-24,4" fill="#fff" stroke="#120a1f" stroke-width="1.5"/>`;
-  const spikes = [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4; return `<path d="M${(Math.cos(a) * 32).toFixed(1)},${(Math.sin(a) * 32).toFixed(1)} L${(Math.cos(a + 0.2) * 46).toFixed(1)},${(Math.sin(a + 0.2) * 46).toFixed(1)} L${(Math.cos(a + 0.4) * 32).toFixed(1)},${(Math.sin(a + 0.4) * 32).toFixed(1)}" fill="#3d4c70" stroke="#120a1f" stroke-width="3" stroke-linejoin="round"/>`; }).join('');
-  const SYMBOLS = {
-    small: fishBody('#6f8f4e', '#a9c46c'),
-    medium: fishBody('#4f7a6b', '#8fbfa8', '<path d="M-6,-20 L4,-36 L14,-16Z" fill="#355a4d" stroke="#120a1f" stroke-width="4" stroke-linejoin="round"/>'),
-    big: `${spikes}<circle cx="0" cy="0" r="34" fill="#5b6e9a" stroke="#120a1f" stroke-width="5"/>
-      <circle cx="-10" cy="-8" r="9" fill="#fff8d6" stroke="#120a1f" stroke-width="3"/><circle cx="-12" cy="-7" r="4" fill="#120a1f"/>
-      <circle cx="12" cy="-8" r="9" fill="#fff8d6" stroke="#120a1f" stroke-width="3"/><circle cx="10" cy="-7" r="4" fill="#120a1f"/>
-      <path d="M-14,14 Q0,24 14,14" fill="#120a1f"/>`,
-    steelhead: fishBody('#b35f2e', '#e6a15c', '<rect x="-30" y="-6" width="56" height="10" rx="4" fill="#6b6f7a" stroke="#120a1f" stroke-width="3"/><circle cx="-6" cy="-1" r="2" fill="#d9dde6"/><circle cx="10" cy="-1" r="2" fill="#d9dde6"/>'),
-    bomb: `<circle cx="0" cy="6" r="26" fill="#1d1b26" stroke="#ffd43b" stroke-width="4"/><path d="M8,-18 Q16,-30 26,-30" fill="none" stroke="#c9a56a" stroke-width="5" stroke-linecap="round"/>
-      <path d="M26,-38 L29,-31 L36,-30 L30,-26 L32,-19 L26,-23 L20,-19 L22,-26 L16,-30 L23,-31Z" fill="#ffd43b"/><path d="M-10,-6 Q-4,-12 4,-10" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>`,
-    scrapper: `<path d="M-38,14 Q-38,-30 0,-32 Q38,-30 38,14 Z" fill="#8a93a6" stroke="#120a1f" stroke-width="5" stroke-linejoin="round"/>
-      <rect x="-42" y="10" width="84" height="14" rx="6" fill="#5c6478" stroke="#120a1f" stroke-width="4"/>
-      <circle cx="-22" cy="-6" r="3" fill="#120a1f"/><circle cx="0" cy="-14" r="3" fill="#120a1f"/><circle cx="22" cy="-6" r="3" fill="#120a1f"/>
-      <rect x="-12" y="-4" width="24" height="10" rx="3" fill="#ffd43b" stroke="#120a1f" stroke-width="3"/>`,
-    shieldArc: `<path d="M24,-30 Q44,0 24,30" fill="none" stroke="#e8ecf5" stroke-width="10" stroke-linecap="round"/><path d="M24,-30 Q44,0 24,30" fill="none" stroke="#120a1f" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 8"/>`,
-    eelHead: `<ellipse cx="0" cy="0" rx="34" ry="28" fill="#8c3d6e" stroke="#120a1f" stroke-width="5"/>
-      <circle cx="-10" cy="-8" r="9" fill="#fff8d6" stroke="#120a1f" stroke-width="3"/><circle cx="-12" cy="-7" r="4" fill="#120a1f"/>
-      <circle cx="14" cy="-8" r="9" fill="#fff8d6" stroke="#120a1f" stroke-width="3"/><circle cx="12" cy="-7" r="4" fill="#120a1f"/>
-      <path d="M-16,12 L-8,18 L0,12 L8,18 L16,12" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`,
-    eelBody: `<circle cx="0" cy="0" r="26" fill="#8c3d6e" stroke="#120a1f" stroke-width="5"/><circle cx="0" cy="0" r="12" fill="none" stroke="#c46a9f" stroke-width="5"/>`,
-    eelTail: `<circle cx="0" cy="0" r="26" fill="#8c3d6e" stroke="#120a1f" stroke-width="5"/><circle cx="0" cy="0" r="17" fill="#fff" stroke="#ff2e63" stroke-width="5"/><circle cx="0" cy="0" r="7" fill="#ff2e63"/>`,
-    mawsMark: `<circle r="40" fill="none" stroke="#ff2e63" stroke-width="5" stroke-dasharray="10 6"/><circle r="26" fill="none" stroke="#ff2e63" stroke-width="5"/><path d="M-14,-4 L-4,4 L-8,14 M12,-12 L4,0 L16,8" stroke="#ff2e63" stroke-width="4" fill="none" stroke-linecap="round"/>`,
-    maws: `<path d="M-40,20 Q0,-6 40,20 Z" fill="#33536e" stroke="#120a1f" stroke-width="5"/><path d="M-6,8 L4,-38 L22,10 Z" fill="#456d8f" stroke="#120a1f" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M-30,16 L-24,8 L-18,16 L-12,8 L-6,16" fill="#fff" stroke="#120a1f" stroke-width="2"/>`,
-    flyfish: fishBody('#3f7d8c', '#83c5cf'),
-    pod: `<rect x="-9" y="-16" width="18" height="30" rx="5" fill="#e04f3a" stroke="#120a1f" stroke-width="4"/><path d="M-9,-6 L9,-6" stroke="#120a1f" stroke-width="3"/><circle cx="0" cy="-16" r="5" fill="#ffd43b" stroke="#120a1f" stroke-width="2"/>`,
-    king: `${fishBody('#7a2f86', '#c57ad0')}<path d="M-26,-22 L-22,-44 L-10,-30 L0,-48 L10,-30 L22,-44 L26,-22 Z" fill="#ffd43b" stroke="#120a1f" stroke-width="4" stroke-linejoin="round"/>`,
-    egg: `<ellipse cx="0" cy="4" rx="24" ry="30" fill="#ffc53d" stroke="#120a1f" stroke-width="5"/><ellipse cx="-8" cy="-8" rx="6" ry="10" fill="#fff4c2"/><path d="M8,22 Q16,14 16,4" stroke="#e09a12" stroke-width="4" fill="none" stroke-linecap="round"/>`,
-    basket: `<ellipse cx="0" cy="-18" rx="40" ry="12" fill="#3a2a10" stroke="#120a1f" stroke-width="5"/>
-      <path d="M-40,-18 L-32,30 Q0,40 32,30 L40,-18" fill="#e0a23a" stroke="#120a1f" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M-36,0 Q0,10 36,0 M-34,16 Q0,26 34,16 M-16,-8 L-12,34 M0,-6 L0,36 M16,-8 L12,34" stroke="#a8701d" stroke-width="4" fill="none"/>
-      <ellipse cx="0" cy="-18" rx="40" ry="12" fill="none" stroke="#ffd43b" stroke-width="4"/>`,
-    rock: `<path d="M-34,22 L-38,-4 L-18,-30 L12,-34 L36,-12 L38,18 L12,32 L-14,30 Z" fill="#4a4458" stroke="#120a1f" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M-18,-30 L-6,-6 L12,-34 M-6,-6 L36,-12 M-6,-6 L-14,30" stroke="#2e2a38" stroke-width="3" fill="none"/><path d="M-26,-6 L-16,-22" stroke="#6d6680" stroke-width="5" stroke-linecap="round"/>`,
-    star: `<path d="M0,-40 L11,-13 L40,-12 L17,6 L25,36 L0,19 L-25,36 L-17,6 L-40,-12 L-11,-13 Z" fill="#ffd43b" stroke="#120a1f" stroke-width="5" stroke-linejoin="round"/>`,
-    ring: `<circle r="32" fill="none" stroke="#fff" stroke-width="16"/><circle r="32" fill="none" stroke="var(--pc)" stroke-width="16" stroke-dasharray="25.1 25.1"/><circle r="40" fill="none" stroke="#120a1f" stroke-width="3"/><circle r="24" fill="none" stroke="#120a1f" stroke-width="3"/>`,
-  };
-  const DEFS = `<defs>
-    ${Object.entries(SYMBOLS).map(([k, v]) => `<symbol id="s-${k}" viewBox="-50 -50 100 100" overflow="visible">${v}</symbol>`).join('')}
-    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="rgba(255,46,99,.28)"/><rect width="5" height="10" fill="rgba(255,46,99,.6)"/></pattern>
-    <pattern id="waves" width="32" height="18" patternUnits="userSpaceOnUse"><rect width="32" height="18" fill="#1479a0"/><path d="M0,11 Q8,4 16,11 T32,11" stroke="#fff" stroke-opacity=".45" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="25" cy="4" r="1.6" fill="#fff" fill-opacity=".5"/></pattern>
-    <pattern id="asphalt" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#30264f"/><circle cx="3" cy="3" r="1.4" fill="#3c3066"/><circle cx="9" cy="9" r="1.4" fill="#3c3066"/></pattern>
-    <pattern id="rockhatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="9" height="9" fill="#1f1833"/><path d="M0,0 L0,9" stroke="#2c2348" stroke-width="3"/></pattern>
-    <pattern id="caution" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="16" height="16" fill="#ffd43b"/><rect width="8" height="16" fill="#1d1432"/></pattern>
-    <pattern id="scribble" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)"><rect width="14" height="14" fill="#08050f"/><path d="M0,7 Q3.5,3 7,7 T14,7" stroke="#151024" stroke-width="2" fill="none"/></pattern>
-  </defs>`;
   const IMG = ((root.SKIN || {}).images) || {};
-  const imgFor = (id) => (typeof IMG[id] === 'string' && IMG[id]) ? IMG[id] : '';
-  const use = (id, x, y, size, extra) => {
-    const src = imgFor(id);
-    if (src) return `<image href="${esc(src)}" class="stk" x="${(x - size / 2).toFixed(1)}" y="${(y - size / 2).toFixed(1)}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet"/>`;
-    return `<use href="#s-${id}" x="${(x - size / 2).toFixed(1)}" y="${(y - size / 2).toFixed(1)}" width="${size}" height="${size}" ${extra || ''}/>`;
-  };
+  // 鱼和头目的贴纸
+  const STICKER = { small: IMG.small, chum: IMG.medium, cohock: IMG.big, steel: IMG.steelhead, egg: IMG.egg,
+    scrapper: IMG.scrapper, maws: IMG.maws, flyfish: IMG.flyfish, eel: IMG.eelHead, king: IMG.king, basket: IMG.basket };
 
   // ---------- 玩家头像：鱿鱼 / 章鱼形状的边框，里面填玩家颜色和名字缩写 ----------
   // 坐标以 (0,0) 为中心，大约占 -42..36 的范围。先画一圈白色边框，再填玩家颜色，最后写字。
@@ -171,98 +76,80 @@
     if (src) return `<span class="wimg${special ? ' special' : ''}" style="width:${size}px;height:${size}px"><img src="${esc(src)}" alt=""></span>`;
     return `<svg class="wicon${special ? ' special' : ''}" viewBox="-50 -50 100 100" width="${size}" height="${size}"><polygon points="${hexPts(46)}" class="wbg"/><g class="wfg" fill="currentColor" transform="scale(.8)">${WICON[cls] || ''}</g></svg>`;
   }
-  function icon(id, size) { if (imgFor(id)) return `<img class="sicon stk-img" src="${esc(imgFor(id))}" width="${size || 22}" height="${size || 22}" alt="">`; return `<svg class="sicon" viewBox="-50 -50 100 100" width="${size || 22}" height="${size || 22}" overflow="visible">${SYMBOLS[id]}</svg>`; }
 
-  // ---------- 棋盘 ----------
-  function render(el, v, opts) {
+  // ---------- 鱼 ----------
+  function fish(f, size, extra) {
+    const src = STICKER[f];
+    const name = G.FISH_NAME[f] || '';
+    if (src) return `<img class="fish stk-img" src="${esc(src)}" width="${size || 28}" height="${size || 28}" alt="${esc(name)}" title="${esc(name)}"${extra || ''}>`;
+    return `<span class="fish dot" style="--fc:${G.FISH_COLOR[f]};width:${size || 28}px;height:${size || 28}px" title="${esc(name)}"></span>`;
+  }
+  // 价钱：每种鱼一个彩色圆片，里面写数量，旁边一条小鱼
+  function cost(c, p) {
+    const d = p && p.disc;
+    return `<div class="cost">${G.FISH.filter(f => c[f]).map(f => {
+      const need = d ? Math.max(0, c[f] - d[f]) : c[f];
+      const cut = d && need < c[f];
+      return `<span class="pc" style="--fc:${G.FISH_COLOR[f]}">${fish(f, 22)}<b${cut ? ' class="cut"' : ''}>${need}</b></span>`;
+    }).join('')}</div>`;
+  }
+  // 视图里的玩家（有 fish 和 disc）还差几条鱼才付得起（金蛋算万能）
+  function short(p, c) {
+    if (!p || !p.fish || !p.disc) return 99;
+    let miss = 0;
+    for (const f of G.FISH) miss += Math.max(0, (c[f] || 0) - p.disc[f] - p.fish[f]);
+    return Math.max(0, miss - p.fish.egg);
+  }
+  // ---------- 装备卡 ----------
+  // card: {id, kind, pts, name, weapon, special, cost|price, sale}；p 传入时按此人的折扣显示实际要付的数
+  function card(c, opts) {
     opts = opts || {};
-    const W = v.W, H = v.H;
-    const fog = v.fog ? new Set(v.fog) : null;
-    const seen = (x, y) => !fog || fog.has(x + ',' + y);
-    const isRock = (x, y) => v.rocks.some(r => r[0] === x && r[1] === y);
-    const VW = HW * (W + 0.5), VH = R * (1.5 * H + 0.5);
-    const at = (x, y) => `translate(${cx(x, y).toFixed(1)},${cy(x, y).toFixed(1)})`;
-    let sheet = '', tiles = '', doodles = '', ink = '', hazards = '', hl = '', things = '', top = '';
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const X = cx(x, y), Y = cy(x, y);
-      const water = x < v.waterCols, basket = v.basket.x === x && v.basket.y === y, rock = isRock(x, y);
-      const cls = !seen(x, y) ? 'fog' : water ? 'water' : basket ? 'basket' : rock ? 'rock' : 'land';
-      sheet += `<polygon points="${HEX_SHEET}" transform="${at(x, y)}"/>`;
-      tiles += `<polygon class="hx ${cls}" points="${HEX}" transform="${at(x, y)}"/>`;
-      if (!seen(x, y)) continue;
-      if (cls === 'land') doodles += doodleAt(x, y, X, Y);
-      if (rock) things += use('rock', X, Y, 62);
-      if (basket) things += use('basket', X, Y - 8, 96); // 原版蛋篮又高又细，画大一点，往上冒出格子
-    }
-    for (const k in v.ink) { const [x, y] = k.split(',').map(Number); if (x >= v.waterCols) ink += blob(cx(x, y), cy(x, y), R * 0.62, x * 31 + y * 17 + 3); }
-    for (const m of v.missiles) for (const [x, y] of [[m.x, m.y]].concat(G.neighbors(m.x, m.y))) if (x >= 0 && y >= 0 && x < W && y < H) hazards += `<polygon points="${HEX_IN}" transform="${at(x, y)}" fill="url(#hatch)"/>`;
-    for (const t of v.puddles || []) hazards += `<polygon points="${HEX_IN}" transform="${at(t[0], t[1])}" class="puddle"/>`;
-    for (const e of v.enemies) {
-      if (e.type === 'steelhead' && e.raised) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (G.hexDist(x, y, e.x, e.y) <= 2) hazards += `<polygon points="${HEX_IN}" transform="${at(x, y)}" class="blast"/>`;
-      if (e.type === 'maws' && e.hidden && e.marker) hazards += `<g class="pulse">${use('mawsMark', cx(e.marker[0], e.marker[1]), cy(e.marker[0], e.marker[1]), 76)}</g>`;
-    }
-    if (opts.highlights) for (const [k, c] of opts.highlights) {
-      const [x, y] = k.split(',').map(Number);
-      if (c === 'hl-move') hl += `<circle cx="${cx(x, y).toFixed(1)}" cy="${cy(x, y).toFixed(1)}" r="9" class="hl-move"/>`;
-      else hl += `<polygon points="${HEX_IN}" transform="${at(x, y)}" class="${c}"/>`;
-    }
-    for (const k in v.eggs) {
-      const [x, y] = k.split(',').map(Number); const X = cx(x, y) - 17, Y = cy(x, y) + 14;
-      things += use('egg', X, Y, 28) + (v.eggs[k] > 1 ? `<text x="${X + 11}" y="${Y + 13}" class="cnt">×${v.eggs[k]}</text>` : '');
-    }
-    const bar = (X, Y, e) => e.maxHp ? `<rect x="${X - 22}" y="${Y + 25}" width="44" height="8" rx="4" class="hpbg"/><rect x="${X - 22}" y="${Y + 25}" width="${(44 * Math.max(0, e.hp) / e.maxHp).toFixed(1)}" height="8" rx="4" class="hp"/>` : '';
-    for (const e of v.enemies) {
-      if (e.type === 'eel') {
-        e.segs.slice().reverse().forEach((sg, ri) => {
-          const i = e.segs.length - 1 - ri; const X = cx(sg[0], sg[1]), Y = cy(sg[0], sg[1]);
-          const id = i === 0 ? 'eelHead' : i === e.segs.length - 1 ? 'eelTail' : 'eelBody';
-          things += use(id, X, Y, i === 0 ? 68 : 54) + (i === e.segs.length - 1 ? bar(X, Y, e) : '');
-        });
-        continue;
-      }
-      if (e.type === 'maws' && e.hidden) continue;
-      const X = cx(e.x, e.y), Y = cy(e.x, e.y);
-      const boss = G.ENEMY[e.type].boss;
-      const size = e.type === 'small' ? 50 : e.type === 'medium' ? 60 : e.type === 'king' ? 84 : boss ? 70 : 64;
-      things += `<g class="${boss ? 'boss' : ''}">${use(e.type, X, Y, size)}</g>`;
-      if (e.type === 'scrapper') things += `<g transform="translate(${X.toFixed(1)},${Y.toFixed(1)}) rotate(${-60 * e.facing}) scale(.72)"><use href="#s-shieldArc" x="-50" y="-50" width="100" height="100"/></g>`;
-      if (e.type === 'steelhead' && e.raised) top += use('bomb', X, Y - 32, 42) + `<text x="${X + 20}" y="${Y - 40}" class="fuse">${e.fuse}</text>`;
-      if (e.type === 'flyfish') for (let i = 0; i < e.pods; i++) things += use('pod', X - 12 + i * 24, Y - 26, 30);
-      things += bar(X, Y, e);
-      if (e.threat) top += `<g transform="translate(${(X - 26).toFixed(1)},${(Y - 24).toFixed(1)})"><circle r="11" class="threat"/><text y="6" class="threat-t">!</text></g>`;
-    }
-    const byTile = {};
-    for (const p of v.players) (byTile[p.x + ',' + p.y] = byTile[p.x + ',' + p.y] || []).push(p);
-    for (const k in byTile) {
-      const ps = byTile[k]; const [x, y] = k.split(',').map(Number); const X0 = cx(x, y), Y0 = cy(x, y);
-      const offs = ps.length === 1 ? [[0, 0]] : ps.length === 2 ? [[-13, 0], [13, 0]] : [[-13, -11], [13, -11], [-13, 13], [13, 13]];
-      const sc = ps.length === 1 ? 1 : 0.62;
-      ps.slice(0, 4).forEach((p, i) => {
-        const X = X0 + offs[i][0], Y = Y0 + offs[i][1];
-        let g = `<g transform="translate(${X.toFixed(1)},${Y.toFixed(1)}) scale(${sc})" style="--pc:${p.color}" class="pl${p.id === opts.meId ? ' me' : ''}${p.glow ? ' glow' : ''}">`;
-        if (p.downed) g += `<g transform="scale(.6)">${SYMBOLS.ring}</g>`;
-        else g += `<g transform="translate(0,-2) scale(.95)">${avatarShape(p.kind, p.name, p.weapon, opts.noTag)}</g>`;
-        if (!p.downed) g += `<circle cx="-8" cy="40" r="5" class="pip${p.hp >= 1 ? ' on' : ''}"/><circle cx="8" cy="40" r="5" class="pip${p.hp >= 2 ? ' on' : ''}"/>`;
-        if (p.carrying) g += use('egg', 21, 13, 22); // 拿着蛋：用皮肤里的蛋图（没设就用内置矢量图）
-        if (p.weapon.bear) g += `<use href="#s-star" x="-30" y="-34" width="20" height="20"/>`;
-        top += g + '</g>';
-      });
-    }
-    el.innerHTML = `<svg class="board-svg" viewBox="-12 -12 ${(VW + 26).toFixed(0)} ${(VH + 28).toFixed(0)}" preserveAspectRatio="xMidYMid meet">${DEFS}
-      <g class="sheet">${sheet}</g><g class="tiles">${tiles}</g><g class="doodles">${doodles}</g><g class="ink" fill="${INK}">${ink}</g><g class="hz">${hazards}</g><g class="hl">${hl}</g><g class="things">${things}</g><g class="top">${top}</g></svg>`;
-    if (opts.onTile && !el._bound) {
-      el._bound = true;
-      el.addEventListener('click', (ev) => {
-        const svg = el.querySelector('svg'); if (!svg || !el._onTile) return;
-        const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
-        const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-        let best = null, bd = 1e9;
-        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = (cx(x, y) - p.x) ** 2 + (cy(x, y) - p.y) ** 2; if (d < bd) { bd = d; best = [x, y]; } }
-        if (best && bd < R * R) el._onTile(best[0], best[1]);
-      });
-    }
-    el._onTile = opts.onTile;
+    if (!c) return `<div class="gcard empty"><span>空盘</span></div>`;
+    const w = IMG.weapons || {}, sw = IMG.specialWeapons || {};
+    const src = (c.special && sw[c.weapon]) || w[c.weapon];
+    const price = c.price || c.cost;
+    const afford = opts.me ? short(opts.me, price) === 0 : null;
+    return `<div class="gcard${c.special ? ' special' : ''}${opts.sel ? ' sel' : ''}${afford ? ' ok' : ''}" style="--fc:${G.FISH_COLOR[c.kind]}" ${opts.attr || ''}>
+      <div class="g-top"><span class="g-pts">${c.pts || ''}</span><span class="g-kind" title="永久算 1 条${esc(G.FISH_NAME[c.kind])}">${fish(c.kind, 30)}</span></div>
+      <div class="g-art">${src ? `<img src="${esc(src)}" alt="">` : weaponIcon(c.weapon, c.special, 64)}</div>
+      <div class="g-name">${esc(c.name)}</div>
+      ${cost(price, opts.me)}
+      ${c.sale ? '<span class="g-sale">临期特价</span>' : ''}
+    </div>`;
+  }
+  // ---------- 渔网 ----------
+  function net(n, i, opts) {
+    opts = opts || {};
+    return `<div class="net${opts.sel ? ' sel' : ''}" ${opts.attr || ''}><div class="net-fish">${n.map((f, j) => `<span class="nf${opts.pick === j ? ' pick' : ''}" data-fish="${j}">${fish(f, opts.size || 44)}</span>`).join('') || '<span class="muted">空</span>'}</div><small>渔网 ${i + 1}</small></div>`;
+  }
+  // ---------- 头目 ----------
+  function boss(b, opts) {
+    opts = opts || {};
+    const done = opts.me && b.by.includes(opts.me.id);
+    return `<div class="boss-c${done ? ' done' : ''}${opts.sel ? ' sel' : ''}" ${opts.attr || ''}>
+      <div class="b-art">${STICKER[b.id] ? `<img class="stk-img" src="${esc(STICKER[b.id])}" alt="">` : ''}</div>
+      <div class="b-name">${esc(b.name)}</div>
+      ${cost(b.cost, opts.me)}
+      <div class="b-rew">${b.next != null ? `下一个 +${b.next}` : `+${b.pts}`}${b.by.length ? ` · 已被 ${b.by.length} 人打` : ''}</div>
+      ${done ? '<span class="g-sale">你打过了</span>' : ''}
+    </div>`;
+  }
+  // ---------- 回转传送带 ----------
+  // 像回转寿司一样绕一圈：上排从左往右（第 1–4 格），右边拐弯，下排从右往左（第 5–8 格），转回左下角的后厨。
+  // 每转一格，每个盘子从上一格的位置滑过来。
+  function belt(el, v, opts) {
+    opts = opts || {};
+    const half = Math.ceil(v.belt.length / 2);
+    const tick = v.beltTick;
+    const moved = el._tick != null && tick === el._tick + 1;
+    el._tick = tick;
+    const plates = v.belt.map((c, i) => {
+      const top = i < half, col = top ? i + 2 : (v.belt.length - i) + 1;
+      const from = !moved ? '' : i === 0 ? ' from-kitchen' : i < half ? ' from-left' : i === half ? ' from-top' : ' from-right';
+      return `<div class="plate${i >= G.SALE_FROM ? ' sale' : ''}${from}" style="grid-row:${top ? 1 : 2};grid-column:${col}"><span class="slot-no">${i + 1}</span>${card(c, { me: opts.me, sel: opts.sel === i, attr: c ? `data-belt="${i}"` : '' })}</div>`;
+    }).join('');
+    el.innerHTML = `<div class="belt-loop" style="--half:${half}"><div class="belt-end in" style="grid-row:1;grid-column:1">后厨<br>出餐 ➜</div><div class="belt-end out" style="grid-row:2;grid-column:1">⬅ 转回<br>后厨</div><div class="belt-turn" style="grid-row:1 / span 2;grid-column:${half + 2}">↻</div>${plates}</div>`;
   }
 
-  root.Board = { render, esc, weaponIcon, icon, avatar, abbr };
+  root.Board = { esc, avatar, abbr, weaponIcon, fish, cost, card, net, boss, belt, short };
 })(window);

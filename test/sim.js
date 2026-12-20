@@ -1,55 +1,33 @@
+/* 机器人对局：检查规则不会卡死、鱼的总数守恒，并统计对局长度和分数 */
+'use strict';
 const G = require('../js/game.js');
-const occKeys = (v) => { const m = new Map(); for (const e of v.enemies) { if (e.type==='flyfish') continue; if (e.type==='steelhead'&&!e.raised) continue; if (e.type==='eel') { const t=e.segs[e.segs.length-1]; m.set(t[0]+','+t[1],e); } else if(!(e.type==='maws'&&e.hidden)) m.set(e.x+','+e.y,e);} return m; };
-function bot(s, p, smart) {
-  const moves = G.legalMoves(s, p.id);
-  const rnd = a => a[Math.floor(Math.random()*a.length)];
-  if (!smart) { const mv = rnd(moves); const opts = G.actionOptions(s, p.id, mv); const o = rnd(opts); return { move: mv, action: { id: o.id, target: o.targets ? rnd(o.targets) : null } }; }
-  const v = G.viewFor(s, p.id); const occ = occKeys(v);
-  let best = null;
-  for (const mv of moves) {
-    for (const o of G.actionOptions(s, p.id, mv)) {
-      const ts = o.targets || [null];
-      for (const t of ts) {
-        let sc = Math.random()*0.5;
-        if (o.id === 'throw' && t && t[0]===G.BASKET.x && t[1]===G.BASKET.y) sc += 100;
-        else if (o.id === 'throw') sc -= 50;
-        if (o.id === 'pickup') sc += 60;
-        if (o.id === 'revive') sc += 50;
-        if (p.carrying) sc -= G.cheb(mv[0],mv[1],G.BASKET.x,G.BASKET.y)*3;
-        if (t && occ.has(t[0]+','+t[1]) && o.id!=='bomb') { const e = occ.get(t[0]+','+t[1]); let front = e.type==='scrapper' && ((mv[0]-e.x)*e.facing[0]+(mv[1]-e.y)*e.facing[1])>0 && !['slosher'].includes(p.weapon.cls); if(!front) sc += G.ENEMY[e.type].boss ? 30 : 20; else sc -= 5; }
-        if (o.id==='bomb') { const ff = v.enemies.find(e=> (e.type==='flyfish' && G.cheb(e.x,e.y,t[0],t[1])<=1) || (e.type==='maws'&&e.marker&&e.marker[0]===t[0]&&e.marker[1]===t[1])); sc += ff? 80 : -15; }
-        if (o.id==='special') sc -= 10;
-        if (o.id==='charge') sc += 5;
-        // 远离威胁
-        for (const e of v.enemies) if (G.cheb(e.x,e.y,mv[0],mv[1])<=1 && !(t && t[0]===e.x&&t[1]===e.y)) sc -= 15;
-        for (const m of v.missiles) if (G.cheb(m.x,m.y,mv[0],mv[1])<=1) sc -= 40;
-        for (const e of v.enemies) if (e.type==='maws'&&e.marker&&G.cheb(e.marker[0],e.marker[1],mv[0],mv[1])<=1) sc -= 40;
-        for (const e of v.enemies) if (e.type==='steelhead'&&e.raised&&e.fuse<=1&&G.cheb(e.x,e.y,mv[0],mv[1])<=2) sc -= 40;
-        // 靠近敌人/蛋
-        if (!p.carrying) { let dmin=99; for (const e of v.enemies) dmin=Math.min(dmin,G.cheb(e.x,e.y,mv[0],mv[1])); for (const k in v.eggs){const [x,y]=k.split(',').map(Number); dmin=Math.min(dmin,G.cheb(x,y,mv[0],mv[1])-1);} sc -= dmin; }
-        if (!best || sc > best.sc) best = { sc, move: mv, action: { id: o.id, target: t } };
-      }
+const N = +process.argv[2] || 300;
+let fail = 0;
+for (let n = 2; n <= 6; n++) {
+  const st = { rounds: 0, top: 0, low: 0, king: 0, bosses: 0, stuck: 0, turns: 0, firstWin: 0 };
+  for (let g = 0; g < N; g++) {
+    const s = G.createGame({ seed: 1000 * n + g + 1 });
+    for (let i = 0; i < n; i++) G.addPlayer(s, 'p' + i, 'P' + i, 'squid', null, true);
+    G.startGame(s);
+    const total = s.bag.length + s.nets.reduce((t, x) => t + x.length, 0);
+    let guard = 0;
+    while (s.phase === 'play' && guard++ < 5000) {
+      const a = G.botMove(s);
+      if (!a || !G.act(s, G.viewFor(s).turn, a)) { st.stuck++; break; }
+      const now = s.bag.length + s.nets.reduce((t, x) => t + x.length, 0) + s.players.reduce((t, p) => t + G.fishCount(p), 0);
+      if (now !== total) { console.log('鱼数不守恒', n, g, now, total); fail++; break; }
+      if (s.players.some(p => G.fishCount(p) > G.HAND) && !s.must) { console.log('超出手牌上限', n, g); fail++; break; }
     }
+    if (s.phase !== 'end') { st.stuck++; continue; }
+    st.rounds += s.round; st.turns += s.players.reduce((t, p) => t + p.turns, 0) / n;
+    const pts = s.players.map(p => p.pts).sort((a, b) => b - a);
+    st.top += pts[0]; st.low += pts[pts.length - 1];
+    if (s.king.by) st.king++;
+    st.bosses += s.bosses.reduce((t, b) => t + b.by.length, 0);
+    if (s.result.winners.includes(s.players[s.start].id)) st.firstWin++;
   }
-  return { move: best.move, action: best.action };
+  const f = (x) => (x / N).toFixed(1);
+  console.log(`${n} 人：平均 ${f(st.rounds)} 轮，每人 ${f(st.turns)} 次行动，冠军 ${f(st.top)} 分，垫底 ${f(st.low)} 分，头目讨伐 ${f(st.bosses)} 次，鲑鱼之王被打倒 ${(st.king / N * 100).toFixed(0)}%，先手胜率 ${(st.firstWin / N * 100).toFixed(0)}%，卡死 ${st.stuck}`);
+  if (st.stuck) fail++;
 }
-function play(n, smart, seed) {
-  const s = G.createGame({ seed });
-  for (let i = 0; i < n; i++) G.addPlayer(s, 'p'+i, 'P'+i);
-  G.startNight(s);
-  let guard = 0;
-  while (s.phase !== 'nightEnd' && guard++ < 200) {
-    if (s.phase === 'waveEnd') { G.nextWave(s); continue; }
-    for (const p of s.players) { if (Math.random() < 0.03) continue; G.submitOrder(s, p.id, bot(s, p, smart)); }
-    for (const p of s.players) G.viewFor(s, p.id);
-    G.resolveRound(s);
-  }
-  return s;
-}
-if (require.main !== module) { module.exports = { play }; return; }
-const N = +process.argv[2] || 200;
-for (const smart of [false, true]) for (const n of [1, 2, 4, 6, 8, 12]) {
-  let ok = 0, cleared = 0, king = 0, eggs = 0;
-  for (let i = 0; i < (smart?40:N); i++) { const s = play(n, smart, i*7+n); if (s.result.ok) ok++; cleared += s.result.cleared; if (s.waveResults.some(w=>w.event==='king')) king++; }
-  console.log(smart?'smart':'random', 'players', n, 'win', ok, 'avgCleared', (cleared/(smart?40:N)).toFixed(2), 'kingWaves', king);
-}
+process.exit(fail ? 1 : 0);

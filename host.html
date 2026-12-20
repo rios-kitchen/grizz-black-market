@@ -3,51 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>熊先生夜班 · 主屏幕</title>
+<title>熊先生收购站 · 主屏幕</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=25">
+<link rel="stylesheet" href="css/style.css?v=32">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
-<div class="host">
+<div class="host market">
   <div class="stage">
     <div class="topbar">
-      <div class="stat"><small>波次</small><b id="sWave">-</b></div>
-      <div class="stat"><small>回合</small><b id="sRound">-</b></div>
-      <div class="stat eggs"><small>金蛋</small><b id="sEggs">-</b></div>
-      <div class="stat event"><small>今夜状况</small><b id="sEvent">-</b></div>
+      <div class="logo small-logo" data-title>熊先生收购站</div>
+      <div class="stat"><small>第几轮</small><b id="sRound">-</b></div>
+      <div class="stat eggs"><small>目标</small><b id="sGoal">16 分</b></div>
+      <div class="stat"><small>鱼袋</small><b id="sBag">-</b></div>
       <div class="stat no-solo"><small>房间码</small><b id="sCode">----</b></div>
-      <div class="timer-big no-solo" id="sTimer">--</div>
+      <div class="turn-now" id="sTurn"></div>
     </div>
-    <div class="board-wrap" id="boardWrap">
-      <div class="board" id="board"></div>
-      <div class="report hidden" id="report"></div>
+    <div class="pstrip solo-only" id="pstrip"></div>
+    <div id="belt"></div>
+    <div class="market-row">
+      <div class="card nets-card"><h3>渔网</h3><div class="nets" id="nets"></div></div>
+      <div class="card bosses-card"><h3>讨伐头目</h3><div class="bosses" id="bosses"></div></div>
     </div>
-    <div class="legend" id="legend"></div>
+    <div class="report hidden" id="report"></div>
   </div>
   <div class="side">
-    <div class="card no-solo">
-      <h3>打工仔</h3>
-      <div class="plist" id="plist"></div>
-    </div>
-    <div class="card row">
-      <button class="ghost no-solo" id="btnPause">暂停</button>
-      <button class="ghost no-solo" id="btnNow">立即结算</button>
-      <button class="ghost no-solo" id="btnJoinSelf">我也要玩</button>
+    <div class="card no-solo"><h3>打工仔</h3><p class="muted tip">彩色数字＝装备（永久折扣），黑色小圆＝手里的鱼</p><div class="plist" id="plist"></div></div>
+    <div class="card row no-solo">
+      <button class="ghost" id="btnJoinSelf">我也要玩</button>
       <button class="ghost" id="btnQuit">结束本局</button>
     </div>
-    <div class="card logbox" id="log"></div>
+    <div class="solo-slot" id="soloPadSlot"></div>
+    <div class="card logbox no-solo" id="log"></div>
   </div>
 </div>
 
 <div class="overlay" id="ovLobby">
   <div class="card">
-    <div class="logo" data-title>熊先生夜班<small id="subT">NIGHT SHIFT · 合作打工桌游</small></div>
+    <div class="logo" data-title>熊先生收购站<small id="subT">GRIZZCO FISH MARKET · 2–6 人收鱼桌游</small></div>
     <div class="lobby">
-      <div>
+      <div class="no-solo">
         <span class="sticker">房间码</span>
         <div class="code" id="lCode">····</div>
         <div class="qr" id="qr"></div>
@@ -55,32 +53,31 @@
         <div class="muted" id="lNet" style="font-size:13px;margin-top:6px"></div>
         <div id="lWarn" style="color:var(--yellow);font-size:13px"></div>
       </div>
+      <div class="solo-only"><div class="solo-slot tall" id="soloJoinSlot"></div></div>
       <div>
-        <h3>已加入 <span class="num" id="lCount">0</span> 人</h3>
+        <h3>已加入 <span class="num" id="lCount">0</span>/6 人</h3>
         <div class="plist" id="lPlayers"></div>
-        <h3 style="margin-top:16px">难度（按人数自动调整）</h3>
-        <div class="scale" id="lScale"></div>
-        <div class="row">思考时间
-          <select id="optTimer"><option value="30">30 秒</option><option value="45" selected>45 秒</option><option value="60">60 秒</option><option value="90">90 秒</option></select>
-          每波回合
-          <select id="optRounds"><option>6</option><option>8</option><option selected>10</option><option>12</option></select>
+        <div class="row" style="margin-top:10px">
+          <button class="ghost" id="btnBot">加电脑玩家</button>
+          <button class="ghost" id="btnBotDel">减电脑玩家</button>
         </div>
+        <p class="muted" style="font-size:14px">2–6 人开局。人不够可以加电脑玩家凑数。</p>
         <div class="row" style="margin-top:14px">
-          <button class="primary" id="btnStart" disabled>开始上夜班</button>
-          <button class="ghost" id="btnJoinSelf2">我也要玩</button>
+          <button class="primary" id="btnStart" disabled>开张收鱼</button>
+          <button class="ghost no-solo" id="btnJoinSelf2">我也要玩</button>
         </div>
       </div>
     </div>
   </div>
 </div>
 
-<div class="overlay hidden" id="ovWave"><div class="card center" id="ovWaveBody"></div></div>
-<div class="overlay hidden" id="ovNight"><div class="card" id="ovNightBody"></div></div>
+<div class="overlay hidden" id="ovEnd"><div class="card" id="ovEndBody"></div></div>
+<iframe class="solo-pad hidden" id="soloPad" title="操作面板"></iframe>
 
-<script src="assets/skin.js?v=25"></script>
-<script src="js/game.js?v=25"></script>
-<script src="js/net.js?v=25"></script>
-<script src="js/render.js?v=25"></script>
-<script src="js/host.js?v=25"></script>
+<script src="assets/skin.js?v=32"></script>
+<script src="js/game.js?v=32"></script>
+<script src="js/net.js?v=32"></script>
+<script src="js/render.js?v=32"></script>
+<script src="js/host.js?v=32"></script>
 </body>
 </html>
