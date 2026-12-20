@@ -76,10 +76,11 @@
 
   // ---------- 流程 ----------
   $('btnStart').onclick = () => { if (G.startGame(state)) { lastLogLen = 0; update(); } };
-  function freshGame() {
+  // keepAll：再开一局时连暂时掉线的人（比如手机锁屏了）也留着，他们重新连上会自动回到这一局；回大厅时只留在线的人
+  function freshGame(keepAll) {
     const old = state.players;
     state = G.createGame();
-    old.filter(p => p.bot || online(p.id)).forEach(p => G.addPlayer(state, p.id, p.name, p.kind, p.color, p.bot));
+    old.filter(p => keepAll || p.bot || online(p.id)).forEach(p => G.addPlayer(state, p.id, p.name, p.kind, p.color, p.bot));
   }
   $('btnQuit').onclick = () => { if (confirm('结束本局，回到大厅？')) { freshGame(); update(); } };
   const joinSelf = () => window.open(joinUrl(), '_blank');
@@ -119,10 +120,10 @@
   }
   function scoreRow(p, v) {
     const turn = v.turn === p.id;
-    const disc = G.FISH.map(f => `<span class="dc" style="--fc:${G.FISH_COLOR[f]}" title="${esc(G.FISH_NAME[f])}：装备 ${p.disc[f]}，手里 ${p.fish[f]}">${B.fish(f, 32)}<b>${p.disc[f]}</b><i>${p.fish[f]}</i></span>`).join('');
+    const disc = G.FISH.map(f => `<span class="dc" style="--fc:${G.FISH_COLOR[f]}" title="${esc(G.FISH_NAME[f])}：手里 ${p.fish[f]} 条，装备抵扣 ${p.disc[f]}">${B.fish(f, 32)}<b>${p.fish[f]}</b>${p.disc[f] ? `<i>+${p.disc[f]}</i>` : ''}</span>`).join('');
     return `<div class="srow${turn ? ' now' : ''}">
-      <div class="s-head">${B.avatar(p.kind, p.color, 38, p.name)}<span class="nm">${esc(p.name)}${p.bot ? ' <small>电脑</small>' : online(p.id) ? '' : ' <small>掉线</small>'}</span><span class="s-pts pts-num" data-n="${p.pts}">${p.pts}</span></div>
-      <div class="s-disc">${disc}<span class="dc egg">${B.fish('egg', 32)}<i>${p.fish.egg}</i></span>${p.cooler.length ? `<span class="tag wait">后备箱 ${p.cooler.length}</span>` : ''}</div>
+      <div class="s-head">${B.avatar(p.kind, p.color, 38, p.name)}<span class="nm">${esc(p.name)}${p.bot ? ' <small>电脑</small>' : online(p.id) ? '' : ' <small>掉线</small>'}<span class="s-tot">累计 <b>${p.total}</b></span></span><span class="s-pts pts-num" data-n="${p.pts}">${p.pts}</span></div>
+      <div class="s-disc">${disc}<span class="dc egg">${B.fish('egg', 32)}<b>${p.fish.egg}</b></span>${p.cooler.length ? `<span class="tag wait">后备箱 ${p.cooler.length}</span>` : ''}</div>
     </div>`;
   }
   // 动态提示框：显示最近 3 条，最新的一条高亮，停留 8 秒
@@ -137,9 +138,10 @@
   function renderAll() {
     $('sCode').textContent = code || '----';
     $('ovLobby').classList.toggle('hidden', state.phase !== 'lobby');
-    $('ovEnd').classList.toggle('hidden', state.phase !== 'end');
+    $('ovEnd').classList.toggle('hidden', state.phase !== 'end' && state.phase !== 'waveEnd');
     if (state.phase === 'lobby') { renderLobby(); return; }
     const v = G.viewFor(state);
+    $('sWave').textContent = `${v.wave}/${v.waves}`;
     $('sRound').textContent = v.lastRound ? '最后一轮' : v.round;
     $('sBag').textContent = v.bag;
     const tp = v.players.find(p => p.id === v.turn);
@@ -153,9 +155,10 @@
     $('log').innerHTML = v.log.slice().reverse().map(l => `<div class="${l.big ? 'big' : ''}">${esc(l.text)}</div>`).join('');
     // 新日志弹出来
     const all = state.log.map(l => l.text);
-    if (all.length > lastLogLen || state.phase === 'end') showReport();
+    if (all.length > lastLogLen || state.phase !== 'play') showReport();
     lastLogLen = all.length;
     if (state.phase === 'end') renderEnd(v);
+    if (state.phase === 'waveEnd') renderWaveEnd(v);
     fitStage();
   }
   // 主屏幕内容先按固定的设计宽度排版，再整体缩放到刚好放进窗口（像电视画面），不用滚动就能看到渔网和头目
@@ -183,17 +186,24 @@
   function renderEnd(v) {
     const r = v.result;
     const win = r.winners.map(id => v.players.find(p => p.id === id).name).join('、');
-    $('ovEndBody').innerHTML = `<div class="banner">收工！${esc(win)} 赢了</div>` +
-      '<div class="slips">' + r.rows.map((row, i) => `<div class="slip"><h3>${esc(T.company)} · 收购清单<br>第 ${i + 1} 名 · ${esc(row.name)}</h3>` +
-        row.lines.map(l => `<div class="r"><span>${esc(l[0])}</span><span>${l[1] ? '+' + l[1] : 0}</span></div>`).join('') +
-        `<div class="r"><span>装备件数</span><span>${row.gear}</span></div><div class="r total"><span>合计</span><span><span class="pts-num" data-n="${row.pts}">${row.pts}</span> ${esc(T.currency)}</span></div></div>`).join('') + '</div>' +
+    $('ovEndBody').innerHTML = `<div class="banner">${v.waves} 波全部收工！${esc(win)} 赢了</div>` +
+      '<div class="slips">' + r.rows.map((row, i) => B.slip(row, i, T, '三波合计')).join('') + '</div>' +
       '<div class="row"><button class="primary" id="btnAgain" style="font-size:22px">再开一局</button><button class="ghost" id="btnLobby">回大厅（换人）</button></div>';
-    $('btnAgain').onclick = () => { freshGame(); G.startGame(state); lastLogLen = 0; update(); };
+    $('btnAgain').onclick = () => { freshGame(true); G.startGame(state); lastLogLen = 0; update(); }; // 直接用这批人开下一局，不回大厅
     $('btnLobby').onclick = () => { freshGame(); update(); };
   }
+  // 一波结束：看累计排名，主机点按钮开下一波（先后顺序按累计分重新排）
+  function renderWaveEnd(v) {
+    const r = v.waveResult, next = r.wave + 1;
+    $('ovEndBody').innerHTML = `<div class="banner">第 ${r.wave} 波收工！</div>` +
+      `<p class="center muted">下一波：还没当过先手的人里累计分最低的先手，其余按累计分从低到高排。</p>` +
+      '<div class="slips">' + r.rows.map((row, i) => B.slip(row, i, T, `第 ${r.wave} 波`)).join('') + '</div>' +
+      `<div class="row"><button class="primary" id="btnNext" style="font-size:22px">开始第 ${next} 波</button></div>`;
+    $('btnNext').onclick = () => { if (G.nextWave(state)) update(); };
+  }
   // 刷新主屏幕会让对局消失：先确认
-  Net.guardRefresh(() => state.phase === 'play' || (state.phase === 'lobby' && state.players.length > 0),
-    () => state.phase === 'play' ? '刷新会让当前对局消失，所有人都得重新开局。确定要刷新吗？' : '刷新会关掉这个房间，已经加入的人都要重新加入。确定要刷新吗？');
+  Net.guardRefresh(() => state.phase === 'play' || state.phase === 'waveEnd' || (state.phase === 'lobby' && state.players.length > 0),
+    () => state.phase !== 'lobby' ? '刷新会让当前对局消失，所有人都得重新开局。确定要刷新吗？' : '刷新会关掉这个房间，已经加入的人都要重新加入。确定要刷新吗？');
   window.GrizzHost = { get state() { return state; }, update }; // 调试用
   renderAll();
 })();

@@ -168,5 +168,13 @@
     el.innerHTML = `<div class="belt-loop" style="--half:${half}">${row('top', '后厨<br>出餐 ➜', parts.slice(0, half).join(''))}${row('bottom', '⬅ 转回<br>后厨', parts.slice(half).join(''))}</div>`;
   }
 
-  root.Board = { esc, avatar, abbr, weaponIcon, fish, cost, card, net, boss, belt, short, lack, lackText };
+  // ---------- 结算：收购清单 ----------
+  // sub：清单抬头，默认「收购清单」（每波结束写「第 N 波」，三波打完写「三波合计」）
+  function slip(row, rank, T, sub) {
+    return `<div class="slip"><h3>${esc(T.company)} · ${esc(sub || '收购清单')}<br>第 ${rank + 1} 名 · ${esc(row.name)}</h3>` +
+      row.lines.map(l => `<div class="r"><span>${esc(l[0])}</span><span>${l[1] ? '+' + l[1] : 0}</span></div>`).join('') +
+      `<div class="r"><span>装备件数</span><span>${row.gear}</span></div><div class="r total"><span>合计</span><span><span class="pts-num" data-n="${row.pts}">${row.pts}</span> ${esc(T.currency)}</span></div></div>`;
+  }
+
+  root.Board = { esc, avatar, abbr, weaponIcon, fish, cost, card, net, boss, belt, short, lack, lackText, slip };
 })(window);

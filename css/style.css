@@ -383,3 +383,13 @@ a { color: var(--lime); }
 /* 传送带格子序号：放在卡片左下角 */
 .plate .slot-no { top: auto; bottom: 4px; left: -8px; }
 .g-kind { margin-left: auto; } /* 右上角：这件装备算的鱼 */
+/* 手机结算页：顶部输赢横幅 + 自己的收购清单 */
+.end-phone { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 18px 4px; }
+.end-phone .slip { width: 100%; max-width: 340px; }
+/* 主机计分板：黑色 +N = 装备抵扣，和手机钱包一致 */
+.dc i { font-family: var(--num); }
+
+/* 三波累计 */
+.s-tot { display: block; font-size: 13px; color: var(--muted); }
+.s-tot b { font-family: var(--num); font-weight: 400; color: var(--ink, inherit); }
+.w-wave { display: block; font-size: 12px; color: var(--muted); }

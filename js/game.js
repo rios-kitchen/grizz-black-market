@@ -13,7 +13,11 @@
  *     讨伐：付鱼打一只头目（折扣也能用）。每只头目每人只能打一次，越早打奖励越高
  * - 手里最多 10 条鱼（金蛋也算），多了要放回鱼袋。
  * - 有人到 12 分，鲑鱼之王出现（只能被打一次，5 分）。
- * - 有人到 16 分或打倒鲑鱼之王，打完这一轮就结算。分高者赢；同分比装备少的。 */
+ * - 有人到 16 分或打倒鲑鱼之王，打完这一轮这一波就结束。
+ * - 一共打 3 波，分数累计，累计分高者赢；同分比 3 波一共买的装备少的。
+ * - 先后顺序：第 1 波随机。之后每波开工前，还没当过先手的人里累计分最低的先手，
+ *   其余的人按累计分从低到高排（同分按上一波的先后）。
+ * - 每波的先手第一轮不能预留，只能捞网；4 人局每波第 3、4 个行动的人开工时各拿 1 条随机鲑鱼。 */
 (function (root) {
   'use strict';
   const SKIN = root.SKIN || {};
@@ -26,7 +30,8 @@
   const FISH = ['small', 'chum', 'cohock', 'steel']; // 4 种鱼
   const FISH_NAME = { small: NAMES.small || '小鲑鱼', chum: NAMES.medium || '鲑鱼', cohock: NAMES.big || '大胖鱼', steel: NAMES.steelhead || '炸弹鱼', egg: '金蛋' };
   const FISH_COLOR = { small: '#c8f53d', chum: '#33d6ff', cohock: '#ff8a2b', steel: '#ff2e63', egg: '#ffd43b' };
-  const BELT = 8, SALE_FROM = 5, COOLER = 2, HAND = 10, NET_SIZE = 3, WIN = 16, KING_AT = 12;
+  const BELT = 8, SALE_FROM = 5, COOLER = 2, HAND = 10, NET_SIZE = 3, WIN = 16, KING_AT = 12, WAVES = 3;
+  const HEADSTART = { 4: [0, 0, 1, 1] }; // 后手补偿：按行动顺序，开工时各拿几条随机鲑鱼（模拟出来只有 4 人局需要）
   const KINDS = ['squid', 'octo'];
   const PLAYER_COLORS = ['#ff7a00', '#2ecc71', '#3498db', '#e84393', '#f1c40f', '#9b59b6', '#1abc9c', '#e74c3c', '#00cec9', '#fd79a8', '#a29bfe', '#95a5a6'];
 
@@ -95,9 +100,31 @@
   }
   function removePlayer(s, id) { if (s.phase === 'lobby') s.players = s.players.filter(p => p.id !== id); }
 
+  // 开一场（3 波）：第 1 波随机先手，座位顺序不变
   function startGame(s) {
     const n = s.players.length;
     if (n < 2 || n > 6) return false;
+    s.players.forEach(p => { p.total = 0; p.waves = []; p.gearTotal = 0; p.led = false; });
+    const k = Math.floor(rng(s) * n);
+    s.players = s.players.slice(k).concat(s.players.slice(0, k));
+    s.wave = 1; s.result = null; s.waveResult = null;
+    setupWave(s);
+    return true;
+  }
+  // 下一波：还没当过先手的人里累计分最低的先手，其余按累计分从低到高（同分保持上一波的先后）
+  function nextWave(s) {
+    if (s.phase !== 'waveEnd') return false;
+    const prev = s.players.slice(), pos = (p) => prev.indexOf(p);
+    const fresh = prev.filter(p => !p.led);
+    const pool = fresh.length ? fresh : prev;
+    const first = pool.slice().sort((a, b) => a.total - b.total || pos(a) - pos(b))[0];
+    s.players = [first].concat(prev.filter(p => p !== first).sort((a, b) => a.total - b.total || pos(a) - pos(b)));
+    s.wave++; s.waveResult = null;
+    setupWave(s);
+    return true;
+  }
+  function setupWave(s) {
+    const n = s.players.length;
     const per = 5 + n;
     s.bag = [];
     FISH.forEach(f => { for (let i = 0; i < per; i++) s.bag.push(f); });
@@ -114,11 +141,17 @@
     s.bosses = BOSSES.map(b => ({ id: b.id, cost: Object.assign({}, b.cost), by: [] }));
     s.king = { active: false, by: null };
     s.players.forEach(p => { p.fish = { small: 0, chum: 0, cohock: 0, steel: 0, egg: 0 }; p.gear = []; p.cooler = []; p.pts = 0; p.turns = 0; });
-    s.start = Math.floor(rng(s) * n);
-    s.turn = s.start; s.round = 1; s.lastRound = false; s.must = null; s.result = null; s.netRefresh = 0;
-    s.phase = 'play'; s.log = [];
-    addLog(s, `开工！${cur(s).name} 先手。先到 ${WIN} 分的人打完这一轮就结算。`, true);
-    return true;
+    s.start = 0; // 每波都按 s.players 的顺序行动
+    s.players[0].led = true;
+    s.turn = s.start; s.round = 1; s.lastRound = false; s.must = null; s.netRefresh = 0;
+    s.phase = 'play'; if (s.wave === 1) s.log = [];
+    addLog(s, `第 ${s.wave}/${WAVES} 波开工！${cur(s).name} 先手（第一轮只能捞网）。有人到 ${WIN} 分或打倒${BOSS_NAME.king}，这一轮打完这一波就结束。`, true);
+    const extra = HEADSTART[n];
+    if (extra) s.players.forEach((p, k) => {
+      const got = [];
+      for (let e = 0; e < (extra[k] || 0); e++) { const j = s.bag.findIndex(f => f !== 'egg'); if (j >= 0) { const f = s.bag.splice(j, 1)[0]; p.fish[f]++; got.push(FISH_NAME[f]); } }
+      if (got.length) addLog(s, `${p.name} 排第 ${k + 1} 个行动，开工先拿 ${got.join('、')}。`);
+    });
   }
   function draw(s, k) {
     const out = [];
@@ -127,6 +160,7 @@
   }
   function addLog(s, text, big) { s.log.push({ text, big: !!big }); if (s.log.length > 80) s.log.shift(); s.lastLog = text; }
   const cur = (s) => s.players[s.turn];
+  const firstMove = (s) => s.round === 1 && s.turn === s.start; // 先手的第一轮：不能预留，只能捞网
   const byId = (s, id) => s.players.find(p => p.id === id);
 
   // ---------- 计算 ----------
@@ -176,7 +210,7 @@
     s.belt.forEach((c, i) => {
       if (!c) return;
       if (payPlan(p, priceAt(c, i))) o.buyBelt.push(i);
-      if (p.cooler.length < COOLER) o.reserve.push(i);
+      if (p.cooler.length < COOLER && !firstMove(s)) o.reserve.push(i);
     });
     p.cooler.forEach((c, i) => { if (payPlan(p, c.cost)) o.buyCooler.push(i); });
     s.bosses.forEach((b, i) => { if (!b.by.includes(p.id) && payPlan(p, b.cost)) o.bosses.push(i); });
@@ -216,7 +250,7 @@
       p.gear.push(card); p.pts += card.pts;
       addLog(s, `${p.name} 收购了 ${card.name}${card.pts ? `（+${card.pts} 分）` : ''}${a.from !== 'cooler' && a.i >= SALE_FROM ? '，临期特价' : ''}。`, card.pts >= 3);
     } else if (a.type === 'reserve') {
-      const card = s.belt[a.i]; if (!card || p.cooler.length >= COOLER) return false;
+      const card = s.belt[a.i]; if (!card || p.cooler.length >= COOLER || firstMove(s)) return false;
       p.cooler.push(card); s.belt[a.i] = null;
       let extra = '';
       const net = s.nets[a.net];
@@ -264,17 +298,26 @@
     if (s.round > 60) finish(s); // 保险：防止死局
   }
 
+  // 一波结束：分数记进累计；不到 3 波就停在 waveEnd 等主机开下一波，3 波打完就整场结算
   function finish(s) {
+    s.players.forEach(p => { p.waves.push(p.pts); p.total += p.pts; p.gearTotal += p.gear.length; });
+    const order = (a, b) => b.total - a.total || a.gearTotal - b.gearTotal;
+    const rank = s.players.slice().sort(order);
+    if (s.wave < WAVES) {
+      s.phase = 'waveEnd';
+      s.waveResult = { wave: s.wave, rows: rank.map(p => ({ id: p.id, name: p.name, pts: p.total, gear: p.gearTotal,
+        lines: [['本波装备', p.gear.reduce((t, c) => t + c.pts, 0)], ['本波讨伐头目', s.bosses.reduce((t, b) => { const i = b.by.indexOf(p.id); return t + (i < 0 ? 0 : BOSS_REWARD[Math.min(i, BOSS_REWARD.length - 1)]); }, 0)], ['本波' + BOSS_NAME.king, s.king.by === p.id ? KING.pts : 0], ['前几波累计', p.total - p.pts]] })) };
+      addLog(s, `第 ${s.wave} 波收工！累计领先：${rank[0].name}（${rank[0].total} 分）。`, true);
+      return;
+    }
     s.phase = 'end';
-    const rank = s.players.slice().sort((a, b) => b.pts - a.pts || a.gear.length - b.gear.length);
     const top = rank[0];
-    const winners = rank.filter(p => p.pts === top.pts && p.gear.length === top.gear.length);
+    const winners = rank.filter(p => order(p, top) === 0);
     s.result = {
       winners: winners.map(p => p.id),
-      rows: rank.map(p => ({ id: p.id, name: p.name, pts: p.pts, gear: p.gear.length,
-        lines: [['装备', p.gear.reduce((t, c) => t + c.pts, 0)], ['讨伐头目', s.bosses.reduce((t, b) => { const i = b.by.indexOf(p.id); return t + (i < 0 ? 0 : BOSS_REWARD[Math.min(i, BOSS_REWARD.length - 1)]); }, 0)], [BOSS_NAME.king, s.king.by === p.id ? KING.pts : 0]] })),
+      rows: rank.map(p => ({ id: p.id, name: p.name, pts: p.total, gear: p.gearTotal, lines: p.waves.map((x, i) => [`第 ${i + 1} 波`, x]) })),
     };
-    addLog(s, `收工！${winners.map(p => p.name).join('、')} 赢了（${top.pts} 分）。`, true);
+    addLog(s, `${WAVES} 波全部收工！${winners.map(p => p.name).join('、')} 赢了（累计 ${top.total} 分）。`, true);
   }
 
   // ---------- 电脑玩家 ----------
@@ -338,11 +381,13 @@
   }
 
   // ---------- 给界面的数据 ----------
+  // players[].total：累计分，打这一波时含这一波到现在的分
   function viewFor(s, pid) {
     const v = {
       phase: s.phase, round: s.round, lastRound: !!s.lastRound, win: WIN, kingAt: KING_AT, beltTick: s.beltTick || 0,
+      wave: s.wave || 0, waves: WAVES, firstMove: s.phase === 'play' && firstMove(s), waveResult: s.waveResult || null,
       players: s.players.map(p => ({ id: p.id, name: p.name, kind: p.kind, color: p.color, bot: p.bot,
-        pts: p.pts || 0, fish: p.fish, disc: p.gear ? discounts(p) : null, gear: (p.gear || []).map(c => c.id), cooler: p.cooler || [] })),
+        pts: p.pts || 0, total: (p.total || 0) + (s.phase === 'play' ? p.pts || 0 : 0), fish: p.fish, disc: p.gear ? discounts(p) : null, gear: (p.gear || []).map(c => c.id), cooler: p.cooler || [] })),
       turn: s.phase === 'play' ? cur(s).id : null, must: s.must, log: s.log.slice(-30), lastLog: s.lastLog || '', result: s.result,
     };
     if (s.phase !== 'lobby') {
@@ -356,7 +401,7 @@
   }
 
   const api = { FISH, FISH_NAME, FISH_COLOR, BELT, SALE_FROM, COOLER, HAND, WIN, KING_AT, KINDS, TEXT, BOSS_NAME, BOSS_REWARD,
-    createGame, addPlayer, removePlayer, startGame, options, act, botMove, viewFor, payPlan, priceAt, discounts, fishCount, shortfall, buildCards };
+    WAVES, HEADSTART, createGame, addPlayer, removePlayer, startGame, nextWave, options, act, botMove, viewFor, payPlan, priceAt, discounts, fishCount, shortfall, buildCards };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Grizz = api;
 })(typeof window !== 'undefined' ? window : globalThis);
