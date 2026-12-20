@@ -9,14 +9,7 @@
   if (!cid) { cid = 'c' + Math.random().toString(36).slice(2, 10); store.set('grizz-cid', cid, true); }
 
   const T = G.TEXT;
-  const SOLO = Net.SOLO;
-  if (SOLO) {
-    document.body.classList.add('solo');
-    $('codeRow').classList.add('hidden');
-    $('joinHint').textContent = '单人模式：起个名字，选好鱿鱼还是章鱼，报名后在右边加电脑玩家，再点「开张收鱼」。';
-    $('btnJoin').textContent = '报名';
-  }
-  document.title = T.title + (SOLO ? ' · 单人' : ' · 手柄');
+  document.title = T.title + ' · 手柄';
   document.querySelectorAll('[data-title]').forEach(e => { e.firstChild.textContent = T.title; });
   let conn = null, view = null, me = null, sel = null, lastTurn = null, give = {}, msg = '', tab = 'belt';
 
@@ -32,7 +25,7 @@
   $('inName').addEventListener('input', drawKindPick);
   $('btnJoin').onclick = doJoin;
   // 刷新后自动重新连回本局（同一个标签页记得房间码和身份）
-  const rejoin = !SOLO && store.get('grizz-joined', true) === $('inCode').value && $('inName').value;
+  const rejoin = store.get('grizz-joined', true) === $('inCode').value && $('inName').value;
   if ((params.get('auto') === '1' || rejoin) && $('inCode').value && $('inName').value) doJoin();
 
   function doJoin() {
@@ -69,9 +62,9 @@
     render();
   }
   const myself = () => view && view.players.find(p => p.id === me);
-  // 刷新确认：单人模式下刷新会让整局消失；联网时手柄刷新后会自动连回来
+  // 刷新确认：手柄刷新后会自动连回来
   Net.guardRefresh(() => !!view && view.phase !== 'end',
-    () => SOLO ? '刷新会让当前对局消失，要从头开始。确定要刷新吗？' : '刷新会断开连接，几秒后自动重新连回本局（对局不会丢，但刷新期间轮到你会卡住大家）。确定要刷新吗？', SOLO); // 单人模式下浏览器的离开确认交给主屏幕页，免得弹两次
+    () => '刷新会断开连接，几秒后自动重新连回本局（对局不会丢，但刷新期间轮到你会卡住大家）。确定要刷新吗？');
   function send(a) { conn.send({ t: 'act', a }); sel = null; give = {}; msg = '已提交……'; render(); }
 
   // ---------- 画面 ----------
@@ -80,7 +73,7 @@
     if (!view) return;
     const p = myself();
     if (view.phase === 'lobby') {
-      root.innerHTML = `<div class="card center"><div class="logo" style="font-size:30px">${esc(T.title)}</div><p><span class="sticker">已报名</span></p><p>${SOLO ? '在右边加电脑玩家，然后点「开张收鱼」。' : '等主机开张……'}</p>
+      root.innerHTML = `<div class="card center"><div class="logo" style="font-size:30px">${esc(T.title)}</div><p><span class="sticker">已报名</span></p><p>等主机开张……</p>
         <div class="plist">${view.players.map(q => `<div class="prow">${B.avatar(q.kind, q.color, 40, q.name)}<span class="nm">${esc(q.name)}${q.id === me ? '（你）' : ''}</span>${q.bot ? '<span class="tag wait">电脑</span>' : ''}</div>`).join('')}</div></div>`;
       return;
     }
@@ -88,7 +81,7 @@
       const r = view.result, row = r.rows.findIndex(x => x.id === me);
       const won = r.winners.includes(me);
       root.innerHTML = `<div class="card center"><div class="banner${won ? '' : ' bad'}" style="font-size:34px">${won ? '你赢了！' : '收工'}</div>
-        ${row >= 0 ? `<p style="font-size:20px">第 ${row + 1} 名 · <span class="pts-num" data-n="${r.rows[row].pts}">${r.rows[row].pts}</span> 分</p>` : ''}<p class="muted">${SOLO ? '看左边的结算' : '看主屏幕，等主机开下一局'}</p></div>`;
+        ${row >= 0 ? `<p style="font-size:20px">第 ${row + 1} 名 · <span class="pts-num" data-n="${r.rows[row].pts}">${r.rows[row].pts}</span> 分</p>` : ''}<p class="muted">看主屏幕，等主机开下一局</p></div>`;
       return;
     }
     if (!p) { root.innerHTML = '<div class="card">本局已经开始了，你现在是观众。下一局开张前再加入。</div>'; return; }

@@ -3,9 +3,7 @@
   'use strict';
   const G = Grizz, B = Board, $ = (id) => document.getElementById(id);
   const esc = B.esc, T = G.TEXT;
-  const SOLO = Net.SOLO; // 单人模式：你 + 电脑玩家，操作面板嵌在主屏幕里
-  if (SOLO) document.body.classList.add('solo');
-  document.title = T.title + (SOLO ? ' · 单人' : ' · 主屏幕');
+  document.title = T.title + ' · 主屏幕';
   document.querySelectorAll('[data-title]').forEach(e => { e.firstChild.textContent = T.title; });
   if ($('subT')) $('subT').textContent = T.subtitle;
   $('sGoal').innerHTML = `<span class="pts-num" data-n="${G.WIN}">${G.WIN}</span> 分`;
@@ -19,7 +17,7 @@
 
   // ---------- 联网 ----------
   const net = Net.host({
-    onReady(c) { code = c; if (SOLO) mountSolo(); renderAll(); },
+    onReady(c) { code = c; renderAll(); },
     onMessage(id, m) {
       if (!m || !m.t) return;
       if (m.t === 'join') {
@@ -87,24 +85,6 @@
   const joinSelf = () => window.open(joinUrl(), '_blank');
   $('btnJoinSelf').onclick = joinSelf; $('btnJoinSelf2').onclick = joinSelf;
 
-  // ---------- 单人模式：嵌入的操作面板 ----------
-  function mountSolo() {
-    const f = $('soloPad');
-    const u = new URL('play.html', location.href); u.search = ''; u.hash = '';
-    u.searchParams.set('room', code); u.searchParams.set('solo', '1');
-    f.src = u.toString(); f.classList.remove('hidden');
-    placeSolo();
-  }
-  // 面板只挪位置不挪 DOM（挪 DOM 会让 iframe 重新加载）
-  function placeSolo() {
-    if (!SOLO) return;
-    const slot = $(state.phase === 'lobby' ? 'soloJoinSlot' : 'soloPadSlot');
-    const r = slot.getBoundingClientRect(), f = $('soloPad');
-    Object.assign(f.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-    f.classList.toggle('over', state.phase === 'lobby');
-  }
-  window.addEventListener('resize', placeSolo);
-
   // ---------- 渲染 ----------
   function joinUrl() {
     const u = new URL('play.html', location.href); u.search = ''; u.hash = '';
@@ -126,12 +106,12 @@
   function renderLobby() {
     $('lCode').textContent = code || '····';
     $('lUrl').textContent = code ? joinUrl() : '正在开房间……';
-    if (Net.LOCAL && !SOLO) $('lWarn').textContent = '本机测试模式：只能在这台电脑的同一个浏览器里开手柄页。';
+    if (Net.LOCAL) $('lWarn').textContent = '本机测试模式：只能在这台电脑的同一个浏览器里开手柄页。';
     else if (location.protocol === 'file:') $('lWarn').textContent = '现在是直接打开的本地文件，朋友没法用这个链接；用 GitHub Pages 网址打开。';
-    if (code && qrFor !== code && window.QRCode && !SOLO) { $('qr').innerHTML = ''; new QRCode($('qr'), { text: joinUrl(), width: 170, height: 170 }); qrFor = code; }
+    if (code && qrFor !== code && window.QRCode) { $('qr').innerHTML = ''; new QRCode($('qr'), { text: joinUrl(), width: 170, height: 170 }); qrFor = code; }
     if (!window.QRCode) $('qr').classList.add('hidden');
     $('lCount').textContent = state.players.length;
-    $('lPlayers').innerHTML = state.players.map(prowLobby).join('') || `<div class="muted">${SOLO ? '先在左边报名，再加几个电脑玩家' : '等人加入……'}</div>`;
+    $('lPlayers').innerHTML = state.players.map(prowLobby).join('') || '<div class="muted">等人加入……一个人玩就点「我也要玩」，再加几个电脑玩家。</div>';
     $('btnStart').disabled = state.players.length < 2;
     $('btnBot').disabled = state.players.length >= 6;
     $('btnBotDel').disabled = !state.players.some(p => p.bot);
@@ -158,7 +138,7 @@
     $('sCode').textContent = code || '----';
     $('ovLobby').classList.toggle('hidden', state.phase !== 'lobby');
     $('ovEnd').classList.toggle('hidden', state.phase !== 'end');
-    if (state.phase === 'lobby') { renderLobby(); placeSolo(); return; }
+    if (state.phase === 'lobby') { renderLobby(); return; }
     const v = G.viewFor(state);
     $('sRound').textContent = v.lastRound ? '最后一轮' : v.round;
     $('sBag').textContent = v.bag;
@@ -170,7 +150,6 @@
       (v.king.active ? B.boss({ id: 'king', name: v.king.name, cost: v.king.cost, by: v.king.by ? [v.king.by] : [], pts: v.king.pts, next: v.king.by ? null : v.king.pts })
         : `<div class="boss-c locked"><div class="b-name">${esc(v.king.name)}</div><small>有人到 ${G.KING_AT} 分才出现</small></div>`);
     $('plist').innerHTML = v.players.map(p => scoreRow(p, v)).join('');
-    if (SOLO) $('pstrip').innerHTML = v.players.map(p => scoreRow(p, v)).join('');
     $('log').innerHTML = v.log.slice().reverse().map(l => `<div class="${l.big ? 'big' : ''}">${esc(l.text)}</div>`).join('');
     // 新日志弹出来
     const all = state.log.map(l => l.text);
@@ -178,7 +157,6 @@
     lastLogLen = all.length;
     if (state.phase === 'end') renderEnd(v);
     fitStage();
-    placeSolo();
   }
   // 主屏幕内容先按固定的设计宽度排版，再整体缩放到刚好放进窗口（像电视画面），不用滚动就能看到渔网和头目
   // 排版宽度跟着窗口的宽高比走：窗口偏窄偏高时排得窄一些再放大，让棋盘尽量占满屏幕

@@ -14,8 +14,7 @@
   const brokerOpts = (b, extra) => Object.assign({ clientId: 'gn_' + rid(), clean: true, keepalive: 30, reconnectPeriod: 3000 }, b.username ? { username: b.username, password: b.password } : {}, extra);
   const DIRECT_TIMEOUT = 6000;
   const params = new URLSearchParams(location.search);
-  const SOLO = params.get('solo') === '1'; // 单人模式：主屏幕和手柄在同一个页面里，走本机通道，不联网
-  const LOCAL = params.get('local') === '1' || SOLO;
+  const LOCAL = params.get('local') === '1';
   const FORCE_RELAY = params.get('relay') === '1';
 
   function makeCode() {
@@ -188,5 +187,5 @@
     if (!keysOnly) window.addEventListener('beforeunload', (e) => { if (ok || !active()) return; e.preventDefault(); e.returnValue = ''; });
   }
 
-  root.Net = { host, join, LOCAL, SOLO, makeCode, guardRefresh };
+  root.Net = { host, join, LOCAL, makeCode, guardRefresh };
 })(window);
