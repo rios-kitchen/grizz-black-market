@@ -3,11 +3,10 @@
   'use strict';
   const G = root.Grizz;
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const hexPts = (r) => { const p = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); p.push((r * Math.cos(a)).toFixed(1) + ',' + (r * Math.sin(a)).toFixed(1)); } return p.join(' '); };
   const IMG = ((root.SKIN || {}).images) || {};
   // 鱼和头目的贴纸
   const STICKER = { small: IMG.small, chum: IMG.medium, cohock: IMG.big, steel: IMG.steelhead, egg: IMG.egg,
-    scrapper: IMG.scrapper, maws: IMG.maws, flyfish: IMG.flyfish, eel: IMG.eelHead, king: IMG.king, basket: IMG.basket };
+    scrapper: IMG.scrapper, maws: IMG.maws, flyfish: IMG.flyfish, eel: IMG.eelHead, king: IMG.king };
 
   // ---------- 玩家头像：鱿鱼 / 章鱼形状的边框，里面填玩家颜色和名字缩写 ----------
   // 坐标以 (0,0) 为中心，大约占 -42..36 的范围。先画一圈白色边框，再填玩家颜色，最后写字。
@@ -16,11 +15,11 @@
   const AV = {
     squid: { // 斯普拉遁鱿鱼灯：尖顶 + 两侧短鳍 + 直身 + 波浪底边
       body: 'M0,-42 Q4,-42 8,-38 L36,-13 Q39,-8 34,-7 L29,-7 L29,24' + SCALLOP(29, 24) + ' L-29,-7 L-34,-7 Q-39,-8 -36,-13 L-8,-38 Q-4,-42 0,-42Z',
-      text: [0, 8], icon: [-1, 66], // 武器图标中心 y 和边长，和对局 HUD 的鱿鱼灯差不多的占比
+      text: [0, 8],
     },
     octo: { // 斯普拉遁章鱼灯：圆顶 + 直身 + 波浪底边
       body: 'M29,24' + SCALLOP(29, 24) + ' L-29,-11 A29,29 0 0 1 29,-11Z',
-      text: [0, 1], icon: [-4, 64],
+      text: [0, 1],
     },
   };
   // 名字缩写：英文取单词首字母（最多 2 个），中文等取第一个字
@@ -33,48 +32,16 @@
     }
     return Array.from(n)[0];
   }
-  // weapon 有值时（对局中）：中间画武器图标，名字缩写挪到右下角的小圆标签里；noTag = 不画标签（手机上用）
-  function avatarShape(kind, name, weapon, noTag) {
+  function avatarShape(kind, name) {
     const a = AV[kind] || AV.squid;
     const t = abbr(name), two = Array.from(t).length > 1;
-    let g = `<g class="av"><path d="${a.body}" class="ol"/><path d="${a.body}" class="b"/>`;
-    if (weapon && weapon.cls) {
-      const src = (weapon.bear && (IMG.specialWeapons || {})[weapon.cls]) || (IMG.weapons || {})[weapon.cls];
-      const [cy, sz] = a.icon;
-      g += src ? `<image href="${esc(src)}" x="${-sz / 2}" y="${cy - sz / 2}" width="${sz}" height="${sz}" preserveAspectRatio="xMidYMid meet"/>`
-               : `<g class="av-w" transform="translate(0,${cy}) scale(${(sz / 80).toFixed(2)})">${WICON[weapon.cls] || ''}</g>`;
-      if (!noTag) g += `<g transform="translate(25,24)"><circle r="16" class="av-tag"/><text class="av-t" font-size="${two ? 15 : 20}" dy=".36em">${esc(t)}</text></g>`;
-    } else {
-      g += `<text x="${a.text[0]}" y="${a.text[1]}" class="av-t" font-size="${two ? 26 : 34}" dy=".36em">${esc(t)}</text>`;
-    }
-    return g + '</g>';
+    return `<g class="av"><path d="${a.body}" class="ol"/><path d="${a.body}" class="b"/>` +
+      `<text x="${a.text[0]}" y="${a.text[1]}" class="av-t" font-size="${two ? 26 : 34}" dy=".36em">${esc(t)}</text></g>`;
   }
   // 列表和选择按钮里用的小头像
   function avatar(kind, color, size, name) {
     size = size || 34;
     return `<svg class="pl av-ic" viewBox="-44 -46 88 88" width="${size}" height="${size}" style="--pc:${esc(color)}" aria-hidden="true">${avatarShape(kind, name)}</svg>`;
-  }
-
-  // ---------- 武器图标 ----------
-  const WICON = {
-    shooter: '<path d="M-30,-8 L18,-8 L18,-18 L30,-18 L30,4 L4,4 L-2,28 L-16,28 L-12,4 L-30,4Z"/>',
-    roller: '<rect x="-34" y="-30" width="68" height="22" rx="8"/><rect x="-5" y="-8" width="10" height="38"/>',
-    charger: '<path d="M-38,-4 L30,-4 L30,6 L-38,6Z"/><circle cx="-6" cy="-16" r="10"/><path d="M14,6 L10,26 L0,26 L4,6Z"/>',
-    slosher: '<path d="M-26,-22 L26,-22 L18,28 L-18,28Z"/><path d="M-30,-28 Q0,-44 30,-28" fill="none" stroke="currentColor" stroke-width="6"/>',
-    splatling: '<rect x="-34" y="-14" width="60" height="28" rx="10"/><path d="M26,-8 L40,-8 M26,0 L40,0 M26,8 L40,8" stroke="currentColor" stroke-width="5"/>',
-    dualies: '<path d="M-38,-18 L-6,-18 L-6,-6 L-18,-6 L-22,14 L-32,14 L-30,-6 L-38,-6Z"/><path d="M4,2 L36,2 L36,14 L24,14 L20,34 L10,34 L12,14 L4,14Z"/>',
-    brella: '<path d="M-36,4 Q0,-46 36,4Z"/><path d="M0,4 L0,30 Q0,36 -8,34" fill="none" stroke="currentColor" stroke-width="6"/>',
-    blaster: '<path d="M0,-36 L8,-12 L32,-20 L16,0 L34,16 L8,12 L0,36 L-8,12 L-34,16 L-16,0 L-32,-20 L-8,-12Z"/>',
-    brush: '<path d="M-6,-40 L6,-40 L6,0 L-6,0Z"/><path d="M-18,0 L18,0 L22,34 L-22,34Z"/>',
-    stringer: '<path d="M-10,-38 Q30,0 -10,38" fill="none" stroke="currentColor" stroke-width="7"/><path d="M-10,-38 L-10,38" stroke="currentColor" stroke-width="2"/><path d="M-30,0 L30,0 M22,-8 L30,0 L22,8" stroke="currentColor" stroke-width="5" fill="none"/>',
-    splatana: '<path d="M-6,40 L-6,14 L-14,14 L-14,6 L14,6 L14,14 L6,14 L6,40Z"/><path d="M-6,6 L-4,-38 L6,-30 L6,6Z"/>',
-  };
-  function weaponIcon(cls, special, size) {
-    size = size || 56;
-    const w = IMG.weapons || {}, sw = IMG.specialWeapons || {};
-    const src = (special && sw[cls]) || w[cls];
-    if (src) return `<span class="wimg${special ? ' special' : ''}" style="width:${size}px;height:${size}px"><img src="${esc(src)}" alt=""></span>`;
-    return `<svg class="wicon${special ? ' special' : ''}" viewBox="-50 -50 100 100" width="${size}" height="${size}"><polygon points="${hexPts(46)}" class="wbg"/><g class="wfg" fill="currentColor" transform="scale(.8)">${WICON[cls] || ''}</g></svg>`;
   }
 
   // ---------- 鱼 ----------
@@ -117,7 +84,7 @@
     return `还缺 ${list}${l.egg ? `，${fish('egg', 28)}金蛋能补 ${l.egg} 个，还差 <b class="bad-t">${l.short}</b> 条` : ''}`;
   }
   // ---------- 装备卡 ----------
-  // card: {id, kind, pts, name, weapon, special, cost|price, sale}；p 传入时按此人的折扣显示实际要付的数
+  // card: {id, kind, pts, name, img, special, cost|price, sale}；p 传入时按此人的折扣显示实际要付的数
   function card(c, opts) {
     opts = opts || {};
     if (!c) return `<div class="gcard empty"><span>空盘</span></div>`;
@@ -176,5 +143,5 @@
       `<div class="r"><span>装备件数</span><span>${row.gear}</span></div><div class="r total"><span>合计</span><span><span class="pts-num" data-n="${row.pts}">${row.pts}</span> ${esc(T.currency)}</span></div></div>`;
   }
 
-  root.Board = { esc, avatar, abbr, weaponIcon, fish, cost, card, net, boss, belt, short, lack, lackText, slip };
+  root.Board = { esc, avatar, abbr, fish, cost, card, net, boss, belt, short, lack, lackText, slip };
 })(window);

@@ -1,4 +1,4 @@
-/* 熊先生夜班 — 贴纸涂鸦风
+/* 熊先生黑市 — 贴纸涂鸦风
  * 所有东西都像贴在柏油地上的贴纸：深色描边 + 白色切边 + 错位投影，微微歪着贴；
  * 背景是夜里的柏油地，上面有喷漆墨点和随手涂鸦。 */
 :root {
@@ -40,7 +40,7 @@ button:active:not(:disabled) { transform: translate(2px, 3px) rotate(0); box-sha
 button:disabled { opacity: .4; cursor: default; }
 button.primary { background: var(--ink); color: #fff; text-shadow: 2px 2px 0 var(--line); }
 button.ghost { background: var(--panel2); color: var(--text); }
-button.mag { background: var(--mag); color: #fff; }
+
 input, select { font: inherit; font-size: 18px; padding: 10px 12px; border-radius: 12px; border: 3px solid var(--line); background: #0b0716; color: var(--text); outline: none; box-shadow: 0 0 0 3px rgba(255, 255, 255, .85); }
 input:focus, select:focus { border-color: var(--lime); box-shadow: 0 0 0 3px var(--lime); }
 
@@ -73,19 +73,11 @@ input:focus, select:focus { border-color: var(--lime); box-shadow: 0 0 0 3px var
 .pl.me .av .ol { fill: var(--lime); stroke: var(--lime); }
 .av .av-t { font-family: var(--title); font-weight: 700; text-anchor: middle; fill: var(--line); stroke: #fff; stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
 .av-ic { overflow: visible; flex: none; }
-.av .av-w { color: var(--line); fill: var(--line); }
-.av .av-tag { fill: #fff; stroke: var(--line); stroke-width: 3; }
-.av .av-tag + .av-t { stroke: none; }
+
 .kindpick { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
 .kbtn { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--panel2); color: var(--text); padding: 10px; }
 .kbtn.on { background: #3d5a12; border-color: var(--line); box-shadow: 0 0 0 4px var(--lime), 4px 6px 0 4px rgba(6, 3, 14, .55); }
 .kbtn span { font-size: 18px; }
-
-.wicon .wbg { fill: var(--panel2); stroke: var(--line); stroke-width: 5; }
-.wicon .wfg { color: var(--lime); }
-.wicon.special .wbg { fill: #4a3500; stroke: var(--yellow); }
-.wicon.special .wfg { color: var(--yellow); }
-.sicon { vertical-align: middle; }
 
 /* ---------- 主屏幕 ---------- */
 .host { display: grid; grid-template-columns: 1fr 340px; gap: 20px; height: 100vh; padding: 18px; }
@@ -100,9 +92,7 @@ input:focus, select:focus { border-color: var(--lime); box-shadow: 0 0 0 3px var
 .stat.event b { font-family: var(--title); color: var(--line); }
 .stat.eggs { background: var(--yellow); }
 .stat.eggs small, .stat.eggs b { color: var(--line); }
-.timer-big { font-family: var(--num); font-size: 40px; color: var(--line); background: var(--yellow); border: 3px solid var(--line); border-radius: 50%; width: 92px; height: 92px; display: grid; place-items: center; box-shadow: var(--edge); margin-left: auto; transform: rotate(-6deg); }
-.timer-big.hurry { background: var(--mag); color: #fff; animation: pulse .5s infinite alternate; }
-.board-wrap { flex: 1; min-height: 0; position: relative; padding: 6px; }
+
 .side { display: flex; flex-direction: column; gap: 18px; min-height: 0; padding: 6px 6px 10px; }
 .side > .card:nth-child(1) { transform: rotate(.6deg); }
 .side > .card:nth-child(2) { transform: rotate(-.8deg); }
@@ -114,7 +104,7 @@ input:focus, select:focus { border-color: var(--lime); box-shadow: 0 0 0 3px var
 .prow small { color: var(--muted); font-size: 12px; }
 .tag { font-family: var(--title); font-size: 13px; border: 2px solid var(--line); border-radius: 8px; padding: 1px 7px; background: var(--lime); color: var(--line); white-space: nowrap; box-shadow: 0 0 0 2px #fff; transform: rotate(-3deg); display: inline-block; }
 .tag.wait { background: var(--panel); color: var(--muted); }
-.tag.down { background: var(--mag); color: #fff; }
+
 .logbox { flex: 1; overflow: auto; font-size: 14px; line-height: 1.6; min-height: 0; }
 .logbox .big { color: var(--yellow); font-family: var(--title); font-size: 16px; }
 .report { position: absolute; left: 50%; top: 14px; transform: translateX(-50%) rotate(-1.5deg); background: var(--yellow); color: var(--line); border: 4px solid var(--line); border-radius: 18px; padding: 14px 24px; font-family: var(--title); font-size: 24px; max-width: 80%; z-index: 20; line-height: 1.45; box-shadow: var(--edge); }
@@ -123,46 +113,24 @@ input:focus, select:focus { border-color: var(--lime); box-shadow: 0 0 0 3px var
 .lobby { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 14px; }
 .code { font-family: var(--num); font-size: 84px; color: var(--lime); letter-spacing: 12px; line-height: 1; -webkit-text-stroke: 3px var(--line); paint-order: stroke fill; text-shadow: 5px 6px 0 var(--line), -3px -3px 0 #fff, 3px -3px 0 #fff, -3px 3px 0 #fff; margin: 8px 0; }
 .qr { background: #fff; padding: 8px; display: inline-block; border-radius: 12px; border: 3px solid var(--line); margin: 12px 0; box-shadow: 4px 6px 0 rgba(6, 3, 14, .55); transform: rotate(-2deg); }
-.scale { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 8px 0 16px; }
-.scale div { background: var(--panel2); border: 3px solid var(--line); border-radius: 12px; padding: 6px; text-align: center; box-shadow: var(--edge-sm); }
-.scale div:nth-child(2n) { transform: rotate(1.5deg); }
-.scale div:nth-child(2n+1) { transform: rotate(-1.2deg); }
-.scale b { display: block; font-family: var(--num); font-size: 24px; font-weight: 400; color: var(--yellow); }
-.scale small { color: var(--muted); }
+
 .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); align-items: center; }
-.legend span { display: inline-flex; align-items: center; gap: 4px; }
+
 .slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 22px; margin: 18px 0; }
 .slip { background: #fffbea; color: #1a1426; border: 3px solid var(--line); border-radius: 6px; padding: 14px 12px 12px; font-size: 14px; box-shadow: var(--edge-sm); transform: rotate(-1deg); position: relative; }
 .slip:nth-child(2n) { transform: rotate(1.2deg); }
 .slip h3 { color: var(--line); border-bottom: 2px dashed #8c84a0; padding-bottom: 4px; background: none; transform: none; display: block; }
 .slip .r { display: flex; justify-content: space-between; gap: 6px; }
-.slip .neg { color: #d6204c; }
+
 .slip .total { border-top: 2px dashed #8c84a0; margin-top: 6px; padding-top: 4px; font-family: var(--title); font-size: 18px; }
 .banner { font-size: 56px; margin-bottom: 14px; }
 .banner.bad { text-shadow: 3px 3px 0 var(--violet), 3px 3px 0 var(--violet), 6px 7px 0 var(--line), -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff; }
 
 /* ---------- 手机 ---------- */
 .phone { max-width: 560px; margin: 0 auto; padding: 16px 14px; display: flex; flex-direction: column; gap: 16px; }
-.phone .hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.phone .hdr .t { font-family: var(--title); font-size: 20px; }
-.phone .timer-big { width: 64px; height: 64px; font-size: 24px; margin: 0 4px 0 0; box-shadow: var(--edge-sm); }
-.wcard { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; transform: rotate(-.6deg); }
-.wcard.special { background: var(--halftone), linear-gradient(135deg, #4a3500, #241a00); box-shadow: 0 0 0 4px var(--yellow), 4px 7px 0 4px rgba(6, 3, 14, .55); }
-.wcard .wn { font-family: var(--title); font-size: 24px; }
-.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-.chip { font-family: var(--title); font-size: 13px; background: var(--panel2); border: 2px solid var(--line); padding: 1px 9px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 0 0 2px #fff; }
-.chip:nth-child(2n) { transform: rotate(2deg); }
-.chip:nth-child(2n+1) { transform: rotate(-1.5deg); }
-.chip.warn { background: var(--mag); color: #fff; }
-.chip.ok { background: var(--lime); color: var(--line); }
-.phone .board-wrap { width: 100%; aspect-ratio: 1.8; background: rgba(0, 0, 0, .2); border-radius: 16px; overflow: hidden; flex: none; padding: 2px; }
+
 .step { font-family: var(--title); font-size: 18px; color: var(--line); background: var(--yellow); display: inline-block; align-self: flex-start; padding: 2px 10px; border: 2px solid var(--line); border-radius: 8px; box-shadow: var(--edge-sm); transform: rotate(-1.5deg); }
-.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.actions button { font-size: 16px; padding: 10px 8px; background: var(--panel2); color: var(--text); }
-.actions button.on { background: var(--mag); color: #fff; }
-.submit-row { display: flex; gap: 14px; }
-.submit-row button { flex: 1; font-size: 20px; padding: 14px; }
+
 .center { text-align: center; }
 .landing { max-width: 640px; margin: 7vh auto; padding: 20px; display: flex; flex-direction: column; gap: 26px; }
 .landing a { text-decoration: none; }
@@ -172,14 +140,8 @@ input:focus, select:focus { border-color: var(--lime); box-shadow: 0 0 0 3px var
 a { color: var(--lime); }
 
 /* 贴纸皮肤 */
-.stk { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(2px 4px 0 rgba(18, 10, 31, .75)); }
+
 .stk-img { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); object-fit: contain; }
-.wimg { display: inline-grid; place-items: center; background: var(--panel2); border: 3px solid var(--line); border-radius: 14px; padding: 4px; box-shadow: var(--edge-sm); transform: rotate(-3deg); }
-.wimg.special { background: #4a3500; box-shadow: 0 0 0 3px var(--yellow), 3px 4px 0 3px rgba(6, 3, 14, .5); }
-.wimg img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff); }
-.pip { fill: #120a1f; stroke: #fff; stroke-width: 2; }
-.pip.on { fill: var(--mag); }
-.tag.hurt { background: var(--yellow); color: var(--line); }
 
 /* ================= 熊先生收购站 ================= */
 .host.market { grid-template-columns: 1fr 360px; }
@@ -283,14 +245,9 @@ a { color: var(--lime); }
 .market .report .new { font-size: 38px; line-height: 1.25; }
 
 /* 手机 */
-.me-card.now { box-shadow: 0 0 0 4px var(--lime), 4px 7px 0 4px rgba(6, 3, 14, .55); }
-.inv { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0 4px; }
-.inv-f { text-align: center; background: var(--panel2); border: 2px solid var(--line); border-top: 6px solid var(--fc, var(--yellow)); border-radius: 10px; padding: 4px 2px; }
-.inv-f b { display: block; font-family: var(--num); font-weight: 400; font-size: 22px; line-height: 1.1; }
-.inv-f small { font-size: 11px; color: var(--muted); }
+
 .tip { font-size: 13px; margin: 0 0 8px; }
-.hscroll { display: flex; gap: 10px; overflow-x: auto; padding: 8px 6px 12px; scroll-snap-type: x proximity; }
-.hscroll .plate { flex: none; width: 128px; scroll-snap-align: start; }
+
 .nets.small, .bosses.small { gap: 10px; }
 .bosses.small .boss-c { width: 132px; }
 .actbar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px; background: var(--panel); border: 3px solid var(--line); border-radius: 16px; padding: 10px 12px; box-shadow: var(--edge); font-family: var(--title); font-size: 16px; }
@@ -348,7 +305,7 @@ a { color: var(--lime); }
 .bad-t { color: var(--mag); font-size: 18px; }
 /* 不想看动效的人：去掉歪斜之外的动画 */
 @media (prefers-reduced-motion: reduce) {
-  .pulse, .timer-big.hurry, .belt-row, .plate { animation: none !important; }
+  .belt-row, .plate { animation: none !important; }
   button { transition: none; }
 }
 .ndot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--line); vertical-align: -1px; box-shadow: 0 0 0 1.5px #fff; }
@@ -376,7 +333,7 @@ a { color: var(--lime); }
   background-image: linear-gradient(170deg, #fff 0 22%, rgba(255, 255, 255, 0) 30%); -webkit-background-clip: text; background-clip: text;
   transform: translate(-.04em, -.04em) scale(.9); transform-origin: 30% 20%; pointer-events: none; } /* 果冻顶上的高光 */
 .stat b .pts-num { font-size: 34px; }
-.slip .total .pts-num, .end-rank .pts-num { font-size: 28px; }
+.slip .total .pts-num { font-size: 28px; }
 /* 临期特价标签：贴在装备卡右下角，稍大一点 */
 .gcard .g-sale { top: auto; bottom: -11px; right: 14px; font-size: 15px; padding: 1px 7px; transform: rotate(-8deg); } /* 收进卡片里，挨着鱼价签，不碰后面一格的序号 */
 

@@ -17,21 +17,19 @@ window.SKIN = {
     company: '熊先生商会',           // 工资单抬头
     boss: '熊先生',                 // 雇主的称呼
     currency: '分',                    // 结算单上的分数单位
-    special: '熊先生印章',          // 强化武器的统称前缀（具体名字见下面的 specialWeaponNames）
-    mob: '鱼兵',                    // 杂兵的统称
   },
 
-  // 鲑鱼名字：small/medium/big/steelhead 是四种用来收购的鱼，scrapper/maws/flyfish/eel/king 是可以讨伐的头目
+  // 鲑鱼名字：small/medium/big/steelhead 是四种用来收购的鱼，scrapper/maws/flyfish/eel/king 是可以讨伐的头目和鲑鱼之王
   names: {
     small: '小鲑鱼',
     medium: '鲑鱼',
     big: '大胖鱼',
-    steelhead: '炸弹鱼',   // 举炸弹的头目
-    scrapper: '铁板鱼',    // 正面挡伤害的头目
-    eel: '蛇鱼',         // 追人、只能打尾巴的头目
-    maws: '鼹鼠鱼',          // 从地下冒出来的头目
-    flyfish: '垫肩飞鱼',     // 发导弹的头目
-    king: '鲑鱼之王',          // 隐藏头目
+    steelhead: '炸弹鱼',
+    scrapper: '铁板鱼',
+    eel: '蛇鱼',
+    maws: '鼹鼠鱼',
+    flyfish: '垫肩飞鱼',
+    king: '鲑鱼之王',      // 有人到 12 分才出现
   },
 
   // 武器（装备卡上的图和名字）在 assets/weapons.js 里
@@ -41,7 +39,7 @@ window.SKIN = {
     small: 'assets/img/smallfry.png', medium: 'assets/img/chum.png', big: 'assets/img/cohock.png',
     steelhead: 'assets/img/steelhead.png', scrapper: 'assets/img/scrapper.png', maws: 'assets/img/maws.png',
     flyfish: 'assets/img/flyfish.png', king: 'assets/img/the-salmonarch.png',
-    eelHead: 'assets/img/steel-eel.png', eelBody: '', eelTail: '',
-    egg: 'assets/img/golden-egg.png', basket: 'assets/img/egg-basket.png', rock: '', bomb: 'assets/img/splat-bomb.png',
+    eelHead: 'assets/img/steel-eel.png',
+    egg: 'assets/img/golden-egg.png',
   },
 };
