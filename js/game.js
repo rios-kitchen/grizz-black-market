@@ -4,8 +4,8 @@
  * - 鱼有 4 种（小鲑鱼、鲑鱼、大胖鱼、炸弹鱼），金蛋是万能鱼。鱼都装在鱼袋里。
  * - 金蛋放久了会孵化：拿到它的那回合算第 1 回合，第 3 回合结束时还没用，就变成鱼袋里随机一条鲑鱼（金蛋回鱼袋）。
  * - 场上有几张渔网，每张网里 3 条鱼。
- * - 回转传送带上有 8 个盘子，盘子上是打工装备。每个人行动完，传送带往前转一格：
- *   最后一格的装备退回商会（放回牌堆底），第一格上新装备。最后 3 格是「临期特价」，便宜 1 条鱼。
+ * - 回转传送带上有 8 个托盘，托盘上是打工装备。每个人行动完，传送带往前转一格：
+ *   最后一格的装备退回商会（放回牌堆底），第一格上新装备。最后 3 格是「清仓特价」，便宜 1 条鱼。
  * - 装备永久算作 1 条对应的鱼（折扣），有的还带熊先生点数。
  * - 每回合做一件事：
  *     捞网：拿走一整张网（3 条鱼），网从鱼袋补满
@@ -171,7 +171,7 @@
   // ---------- 计算 ----------
   function discounts(p) { const d = { small: 0, chum: 0, cohock: 0, steel: 0 }; for (const c of p.gear) d[c.kind]++; return d; }
   function fishCount(p) { return FISH.reduce((t, f) => t + p.fish[f], 0) + p.fish.egg; }
-  // 传送带第 i 格的实际标价（临期特价：最多的那种鱼少 1 条）
+  // 传送带第 i 格的实际标价（清仓特价：最多的那种鱼少 1 条）
   function priceAt(card, slot) {
     const cost = Object.assign({}, card.cost);
     if (slot != null && slot >= SALE_FROM) {
@@ -276,7 +276,7 @@
       payFish(s, p, pay);
       if (a.from === 'cooler') p.cooler.splice(a.i, 1); else s.belt[a.i] = null;
       p.gear.push(card); p.pts += card.pts;
-      addLog(s, `${p.name} 收购了 ${card.name}${card.pts ? `（+${card.pts} 分）` : ''}${a.from !== 'cooler' && a.i >= SALE_FROM ? '，临期特价' : ''}。`, card.pts >= 3);
+      addLog(s, `${p.name} 收购了 ${card.name}${card.pts ? `（+${card.pts} 分）` : ''}${a.from !== 'cooler' && a.i >= SALE_FROM ? '，清仓特价' : ''}。`, card.pts >= 3);
     } else if (a.type === 'reserve') {
       const card = s.belt[a.i]; if (!card || p.cooler.length >= COOLER || firstMove(s)) return false;
       p.cooler.push(card); s.belt[a.i] = null;
@@ -328,6 +328,17 @@
   }
 
   // 一波结束：分数记进累计；不到 3 波就停在 waveEnd 等主机开下一波，3 波打完就整场结算
+  // 结算小票的明细：先列本波的装备 / 头目 / 鲑鱼之王，第 2 波起再加一行本波小计和前面每一波的分数
+  function slipLines(s, p) {
+    const lines = [['本波装备', p.gear.reduce((t, c) => t + c.pts, 0)],
+      ['本波讨伐头目', s.bosses.reduce((t, b) => t + (b.got[p.id] || 0), 0)],
+      ['本波' + BOSS_NAME.king, s.king.by === p.id ? KING.pts : 0]];
+    if (s.wave > 1) {
+      lines.push([`第 ${s.wave} 波小计`, p.pts, 'sub']);
+      p.waves.slice(0, -1).forEach((x, i) => lines.push([`第 ${i + 1} 波`, x]));
+    }
+    return lines;
+  }
   function finish(s) {
     s.players.forEach(p => { p.waves.push(p.pts); p.total += p.pts; p.gearTotal += p.gear.length; });
     const order = (a, b) => b.total - a.total || a.gearTotal - b.gearTotal;
@@ -335,7 +346,7 @@
     if (s.wave < WAVES) {
       s.phase = 'waveEnd';
       s.waveResult = { wave: s.wave, rows: rank.map(p => ({ id: p.id, name: p.name, pts: p.total, gear: p.gearTotal,
-        lines: [['本波装备', p.gear.reduce((t, c) => t + c.pts, 0)], ['本波讨伐头目', s.bosses.reduce((t, b) => t + (b.got[p.id] || 0), 0)], ['本波' + BOSS_NAME.king, s.king.by === p.id ? KING.pts : 0], ['前几波累计', p.total - p.pts]] })) };
+        lines: slipLines(s, p) })) };
       addLog(s, `第 ${s.wave} 波收工！累计领先：${rank[0].name}（${rank[0].total} 分）。`, true);
       return;
     }
@@ -344,7 +355,7 @@
     const winners = rank.filter(p => order(p, top) === 0);
     s.result = {
       winners: winners.map(p => p.id),
-      rows: rank.map(p => ({ id: p.id, name: p.name, pts: p.total, gear: p.gearTotal, lines: p.waves.map((x, i) => [`第 ${i + 1} 波`, x]) })),
+      rows: rank.map(p => ({ id: p.id, name: p.name, pts: p.total, gear: p.gearTotal, lines: slipLines(s, p) })),
     };
     addLog(s, `${WAVES} 波全部收工！${winners.map(p => p.name).join('、')} 赢了（累计 ${top.total} 分）。`, true);
   }

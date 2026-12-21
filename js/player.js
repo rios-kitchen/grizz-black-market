@@ -123,7 +123,7 @@
     let list = '';
     if (tab === 'belt') {
       list = view.belt.map((c, i) => c ? gearRow(c, `data-belt="${i}"`, sel && sel.type === 'belt' && sel.i === i, `<span class="li-no">${i + 1}</span>`)
-        : `<div class="li empty"><span class="li-no">${i + 1}</span>空盘</div>`).join('');
+        : `<div class="li empty"><span class="li-no">${i + 1}</span>空托盘</div>`).join('');
       list = `<p class="muted tip">从上到下是传送带第 1–8 格，第 8 格下一次就转走了。</p>` + list;
     } else if (tab === 'net') {
       const picking = sel && sel.type === 'belt' && sel.reserve;
@@ -168,7 +168,7 @@
           btns = `<button class="ghost" data-go="back">返回</button><button class="primary" data-go="reserve" ${dis(true)}>确认预留</button>`;
         } else {
           const buy = o && o.buyBelt.includes(sel.i), res = o && o.reserve.includes(sel.i);
-          head = `${esc(c.name)}${c.pts ? ` · <span class="pts-num" data-n="${c.pts}">${c.pts}</span> 分` : ''}${c.sale ? ' · 临期特价' : ''}`; detail = B.lackText(p, c.price) + (o && view.firstMove ? '<br><small class="muted">先手第一轮不能预留，只能捞网</small>' : '');
+          head = `${esc(c.name)}${c.pts ? ` · <span class="pts-num" data-n="${c.pts}">${c.pts}</span> 分` : ''}${c.sale ? ' · 清仓特价' : ''}`; detail = B.lackText(p, c.price) + (o && view.firstMove ? '<br><small class="muted">先手第一轮不能预留，只能捞网</small>' : '');
           btns = `<button class="ghost" data-go="toReserve" ${dis(res)}>预留</button><button class="primary" data-go="buyBelt" ${dis(buy)}>收购</button>`;
         }
       }

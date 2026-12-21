@@ -112,7 +112,7 @@
   // card: {id, kind, pts, name, img, special, cost|price, sale}；p 传入时按此人的折扣显示实际要付的数
   function card(c, opts) {
     opts = opts || {};
-    if (!c) return `<div class="gcard empty"><span>空盘</span></div>`;
+    if (!c) return `<div class="gcard empty"><span>空托盘</span></div>`;
     const src = c.img;
     const price = c.price || c.cost;
     const afford = opts.me ? short(opts.me, price) === 0 : null;
@@ -121,7 +121,7 @@
       <div class="g-art">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ''}</div>
       <div class="g-name">${esc(c.name)}</div>
       ${cost(price, opts.me)}
-      ${c.sale ? '<span class="g-sale">临期特价</span>' : ''}
+      ${c.sale ? '<span class="g-sale">清仓特价</span>' : ''}
     </div>`;
   }
   // ---------- 渔网 ----------
@@ -143,7 +143,7 @@
   }
   // ---------- 回转传送带 ----------
   // 两条传送带：上面一条从左往右（第 1–4 格），下面一条从右往左（第 5–8 格），退回左下角的商会。
-  // 每转一格，每个盘子从上一格的位置滑过来；第 4 格的盘子换到下面那条的右端。
+  // 每转一格，每个托盘从上一格的位置滑过来；第 4 格的托盘换到下面那条的右端。
   function belt(el, v, opts) {
     opts = opts || {};
     const half = Math.ceil(v.belt.length / 2);
@@ -164,7 +164,7 @@
   // sub：清单抬头，默认「收购清单」（每波结束写「第 N 波」，三波打完写「三波合计」）
   function slip(row, rank, T, sub) {
     return `<div class="slip"><h3>${esc(T.company)} · ${esc(sub || '收购清单')}<br>第 ${rank + 1} 名 · ${esc(row.name)}</h3>` +
-      row.lines.map(l => `<div class="r"><span>${esc(l[0])}</span><span>${l[1] ? '+' + l[1] : 0}</span></div>`).join('') +
+      row.lines.map(l => `<div class="r${l[2] ? ' ' + l[2] : ''}"><span>${esc(l[0])}</span><span>${l[1] ? '+' + l[1] : 0}</span></div>`).join('') +
       `<div class="r"><span>装备件数</span><span>${row.gear}</span></div><div class="r total"><span>合计</span><span><span class="pts-num" data-n="${row.pts}">${row.pts}</span> ${esc(T.currency)}</span></div></div>`;
   }
 

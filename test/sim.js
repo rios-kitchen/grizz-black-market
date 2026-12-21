@@ -29,6 +29,12 @@ for (let n = 2; n <= 6; n++) {
     st.waves++; if (s.king.by) st.king++; st.rounds += s.round;
     if (s.players.some(p => p.waves.length !== G.WAVES || p.total !== p.waves.reduce((a, b) => a + b, 0))) { console.log('累计分不对', n, g); fail++; }
     if (s.players.some(p => !p.led) && n <= G.WAVES) { console.log('有人没当过先手', n, g); fail++; }
+    // 最终小票：本波三项明细加起来 = 本波小计，本波小计 + 前几波 = 合计
+    for (const r of s.result.rows) {
+      const base = r.lines.slice(0, 3).reduce((t, l) => t + l[1], 0), sub = r.lines.find(l => l[2] === 'sub');
+      const prev = r.lines.slice(4).reduce((t, l) => t + l[1], 0);
+      if (!sub || base !== sub[1] || sub[1] + prev !== r.pts) { console.log('小票明细加不回合计', n, g, JSON.stringify(r.lines), r.pts); fail++; }
+    }
     st.turns += s.players.reduce((t, p) => t + p.turns, 0) / n;
     const pts = s.players.map(p => p.total).sort((a, b) => b - a);
     st.top += pts[0]; st.low += pts[pts.length - 1];
