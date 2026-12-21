@@ -624,3 +624,8 @@ a.rules-link { display: inline-flex; align-items: center; min-height: 44px; }
 /* 换行：短的说明、标题、按钮用均衡换行，正文用 pretty，避免最后一行只剩一两个字 */
 h1, h2, h3, .ab-txt, .ab-detail, .tip, .li-name, .sticker, .report, .act-toast, .belt-end, button, a.btn, .g-name, .b-name, .end-rank, .banner, .w-st, .qr-cap, .rules li, small { text-wrap: balance; }
 p, li, .li-sub, .logbox div, .card { text-wrap: pretty; }
+/* 记分板：去掉「本波」二字，分数贴着行顶；金蛋倒计时整个挪到鱼框上方，不压住金蛋数量 */
+.s-ptsw { align-self: start; margin-top: -4px; }
+.s-disc .dc i.hatch { top: -19px; right: -4px; }
+.s-disc { margin-top: 10px; }
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) { .market .s-disc { margin-top: 14px; } }

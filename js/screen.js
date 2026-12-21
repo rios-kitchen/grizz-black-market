@@ -40,7 +40,7 @@
     const turn = v.turn === p.id;
     const disc = G.FISH.map(f => `<span class="dc" style="--fc:${G.FISH_COLOR[f]}" title="${esc(G.FISH_NAME[f])}：手里 ${p.fish[f]} 条，装备抵扣 ${p.disc[f]}">${B.fish(f, 24)}<b>${p.fish[f]}</b>${p.disc[f] ? `<i>+${p.disc[f]}</i>` : ''}</span>`).join('');
     return `<div class="srow${turn ? ' now' : ''}">
-      <div class="s-head">${B.avatar(p.kind, p.color, 38, p.name)}<span class="nm">${esc(p.name)}${p.bot ? ' <small>电脑</small>' : online(p.id) ? '' : ' <small>掉线</small>'}<span class="s-tot">${[v.wave > 1 ? `累计 <b>${p.total}</b>` : '', p.cooler.length ? `后备箱 ${p.cooler.length}` : ''].filter(Boolean).join(' · ')}</span></span><span class="s-ptsw"><small>本波</small><span class="s-pts pts-num" data-n="${p.pts}">${p.pts}</span></span></div>
+      <div class="s-head">${B.avatar(p.kind, p.color, 38, p.name)}<span class="nm">${esc(p.name)}${p.bot ? ' <small>电脑</small>' : online(p.id) ? '' : ' <small>掉线</small>'}<span class="s-tot">${[v.wave > 1 ? `累计 <b>${p.total}</b>` : '', p.cooler.length ? `后备箱 ${p.cooler.length}` : ''].filter(Boolean).join(' · ')}</span></span><span class="s-ptsw" title="本波 ${p.pts} 分" aria-label="本波 ${p.pts} 分"><span class="s-pts pts-num" aria-hidden="true" data-n="${p.pts}">${p.pts}</span></span></div>
       <div class="s-disc">${disc}<span class="dc egg" title="金蛋：再过几回合孵化">${B.fish('egg', 24)}<b>${p.fish.egg}</b>${p.eggLeft && p.eggLeft.length ? ((n) => `<i class="hatch${n <= 1 ? ' last' : ''}">${B.icon('hourglass', 12)}${n}</i>`)(Math.max(1, Math.min(...p.eggLeft))) : ''}</span></div>
     </div>`;
   }
