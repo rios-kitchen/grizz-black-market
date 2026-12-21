@@ -32,6 +32,8 @@
   // ---------- 基础数据 ----------
   const FISH = ['small', 'chum', 'cohock', 'steel']; // 4 种鱼
   const FISH_NAME = { small: NAMES.small || '小鲑鱼', chum: NAMES.medium || '鲑鱼', cohock: NAMES.big || '大胖鱼', steel: NAMES.steelhead || '炸弹鱼', egg: '金蛋' };
+  // 装备名换行时不拆开尾巴：「伞·乙」「V 改装」这类后缀和前一个字粘在一起，避免最后一行只剩一两个字
+  const glue = (n) => n.replace(/\s*·\s*/g, '\u2060·\u2060').replace(/ (?=\S{1,3}$)/, '\u00a0');
   const FISH_COLOR = { small: '#c8f53d', chum: '#33d6ff', cohock: '#ff8a2b', steel: '#ff2e63', egg: '#ffd43b' };
   const BELT = 8, SALE_FROM = 5, COOLER = 2, HAND = 10, NET_SIZE = 3, WIN = 16, KING_AT = 12, WAVES = 3, HATCH = 3;
   // 后手补偿：每波一行，按行动顺序开工时各拿几条随机鲑鱼（模拟出来只有 4 人局需要）
@@ -65,7 +67,7 @@
         const special = tier === 3;
         const pick = special ? bear[bi++ % (bear.length || 1)] : main[mi++ % (main.length || 1)];
         cards.push({ id: 'g' + ki + '-' + ti, kind: K, pts, tier, cost, special,
-          name: pick ? pick[0] : (special ? '熊先生印章武器' : '打工装备'), img: pick ? pick[1] : '' });
+          name: pick ? glue(pick[0]) : (special ? '熊先生印章武器' : '打工装备'), img: pick ? pick[1] : '' });
       });
     });
     return cards;

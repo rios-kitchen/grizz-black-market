@@ -245,7 +245,7 @@
     }
     if (view.phase === 'waveEnd') {
       const r = view.waveResult, row = r.rows.findIndex(x => x.id === me);
-      root.innerHTML = `<div class="end-phone"><div class="banner" style="font-size:34px">第 ${r.wave} 波收工</div>
+      root.innerHTML = `<div class="end-phone"><div class="banner" style="font-size:36px">第 ${r.wave} 波收工</div>
         ${row >= 0 ? B.slip(r.rows[row], row, T, `第 ${r.wave} 波`) : ''}<button class="ghost" data-all>看所有人的小票</button>${HOST ? `<button class="primary" data-ctl="nextWave">开始第 ${r.wave + 1} 波</button><p class="muted center">累计分低的先行动</p>` : `<p class="muted center">等主机开第 ${r.wave + 1} 波（累计分低的先行动）</p>`}</div>`;
       root.querySelector('[data-all]').onclick = openSheet; bindHost(root);
       return;
@@ -254,7 +254,7 @@
       const r = view.result, row = r.rows.findIndex(x => x.id === me);
       const won = r.winners.includes(me);
       const winNames = r.winners.map(id => (view.players.find(q => q.id === id) || {}).name).filter(Boolean).join('、');
-      root.innerHTML = `<div class="end-phone"><div class="banner${won ? '' : ' bad'}" style="font-size:34px">${won ? '你赢了！' : '收工'}</div>
+      root.innerHTML = `<div class="end-phone"><div class="banner${won ? '' : ' bad'}" style="font-size:36px">${won ? '你赢了！' : '收工'}</div>
         ${row >= 0 ? `<div class="end-rank"><span class="sticker">第 ${row + 1} 名</span>${won ? (r.winners.length > 1 ? `和 ${esc(r.winners.filter(id => id !== me).map(id => (view.players.find(q => q.id === id) || {}).name).join('、'))} 并列第一` : '') : `${esc(winNames)} 赢了`}</div>` : ''}
         ${row >= 0 ? B.slip(r.rows[row], row, T, '三波合计') : ''}<button class="ghost" data-all>看所有人的小票</button>${HOST ? '<button class="primary" data-ctl="again">再开一局</button><button class="ghost" data-ctl="toLobby">回大厅（换人）</button>' : '<p class="muted center">等主机点「再开一局」</p>'}</div>`;
       root.querySelector('[data-all]').onclick = openSheet; bindHost(root);
@@ -288,7 +288,7 @@
     const btn = (isSel) => `role="button" tabindex="0" aria-pressed="${!!isSel}"`; // 列表行可以用键盘和读屏软件操作
     const gearRow = (c, attr, isSel, extra) => `<div class="li${isSel ? ' sel' : ''}${B.short(p, c.price || c.cost) ? '' : ' ok'}" ${attr} ${btn(isSel)}>
       ${thumb(c)}<div class="li-main"><div class="li-name">${esc(c.name)}${c.pts ? `<span class="li-pts"><span class="pts-num" data-n="${c.pts}">${c.pts}</span>分</span>` : ''}${c.sale ? '<span class="li-sale">特价</span>' : ''}</div>
-      <div class="li-sub">算 1 条 ${B.fish(c.kind, 28)}${esc(G.FISH_NAME[c.kind])} · ${B.cost(c.price || c.cost, p)}</div></div>${extra || ''}${status(c.price || c.cost)}</div>`;
+      <div class="li-sub"><span class="nw">算 1 条 ${B.fish(c.kind, 28)}${esc(G.FISH_NAME[c.kind])} ·</span> ${B.cost(c.price || c.cost, p)}</div></div>${extra || ''}${status(c.price || c.cost)}</div>`;
     let list = '';
     if (tab === 'belt') {
       list = view.belt.map((c, i) => c ? gearRow(c, `data-belt="${i}"`, sel && sel.type === 'belt' && sel.i === i, `<span class="li-no">${i + 1}</span>`)
@@ -348,7 +348,7 @@
       if (sel.type === 'boss') { const b = view.bosses[sel.i]; head = `${esc(b.name)} · <span class="pts-num" data-n="+${b.next}">+${b.next}</span> 分`; detail = b.by.includes(me) ? '你已经打过这只了' : B.lackText(p, b.cost) + (b.after != null ? `<br><small class="muted">这一轮已经有人打过，这一轮打还是 +${b.next}，下一轮降到 +${b.after}</small>` : ''); btns = `<button class="primary" data-go="boss" ${dis(o && o.bosses.includes(sel.i))}>讨伐</button>`; }
       if (sel.type === 'king') { head = `${esc(view.king.name)} · <span class="pts-num" data-n="+${view.king.pts}">+${view.king.pts}</span> 分`; detail = B.lackText(p, view.king.cost) + '<br><small class="muted">打倒后这一轮打完，这一波就结束</small>'; btns = `<button class="primary" data-go="king" ${dis(o && o.king)}>讨伐</button>`; }
     }
-    return `<div class="actbar"><div class="ab-head">${msg ? esc(msg) : head}${!sel && !msg ? '<button class="ab-rules" data-rules>怎么玩</button>' : ''}</div>${detail ? `<div class="ab-detail">${detail}</div>` : ''}<div class="row">${btns}</div></div>`;
+    return `<div class="actbar"><div class="ab-head"><span class="ab-txt">${msg ? esc(msg) : head}</span>${!sel && !msg ? '<button class="ab-rules" data-rules>怎么玩</button>' : ''}</div>${detail ? `<div class="ab-detail">${detail}</div>` : ''}<div class="row">${btns}</div></div>`;
   }
   function bindBar() {
     document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
