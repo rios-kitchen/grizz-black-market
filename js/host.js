@@ -6,6 +6,7 @@
   document.title = T.title + ' · 主屏幕';
   document.querySelectorAll('[data-title]').forEach(e => { e.firstChild.textContent = T.title; });
   if ($('subT')) $('subT').textContent = T.subtitle;
+  if ($('legendTip')) $('legendTip').innerHTML = `彩色框中的数字＝持有的鱼，+N＝装备抵扣（永久少付几条），${B.icon('hourglass', 14)}N＝金蛋还能用几回合`;
   $('sGoal').innerHTML = `<span class="pts-num" data-n="${G.WIN}">${G.WIN}</span> 分`;
 
   let state = G.createGame();
@@ -123,7 +124,7 @@
     const disc = G.FISH.map(f => `<span class="dc" style="--fc:${G.FISH_COLOR[f]}" title="${esc(G.FISH_NAME[f])}：手里 ${p.fish[f]} 条，装备抵扣 ${p.disc[f]}">${B.fish(f, 24)}<b>${p.fish[f]}</b>${p.disc[f] ? `<i>+${p.disc[f]}</i>` : ''}</span>`).join('');
     return `<div class="srow${turn ? ' now' : ''}">
       <div class="s-head">${B.avatar(p.kind, p.color, 38, p.name)}<span class="nm">${esc(p.name)}${p.bot ? ' <small>电脑</small>' : online(p.id) ? '' : ' <small>掉线</small>'}<span class="s-tot">累计 <b>${p.total}</b>${p.cooler.length ? ` · 后备箱 ${p.cooler.length}` : ''}</span></span><span class="s-pts pts-num" data-n="${p.pts}">${p.pts}</span></div>
-      <div class="s-disc">${disc}<span class="dc egg" title="金蛋：再过几回合孵化">${B.fish('egg', 24)}<b>${p.fish.egg}</b>${p.eggLeft && p.eggLeft.length ? ((n) => `<i class="hatch${n <= 1 ? ' last' : ''}">⏳${n}</i>`)(Math.max(1, Math.min(...p.eggLeft))) : ''}</span></div>
+      <div class="s-disc">${disc}<span class="dc egg" title="金蛋：再过几回合孵化">${B.fish('egg', 24)}<b>${p.fish.egg}</b>${p.eggLeft && p.eggLeft.length ? ((n) => `<i class="hatch${n <= 1 ? ' last' : ''}">${B.icon('hourglass', 12)}${n}</i>`)(Math.max(1, Math.min(...p.eggLeft))) : ''}</span></div>
     </div>`;
   }
   // 动态提示框：显示最近 3 条，最新的一条高亮，停留 5 秒

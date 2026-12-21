@@ -66,7 +66,7 @@
   function eggBadge(p) {
     if (!p.eggLeft || !p.eggLeft.length) return '';
     const n = Math.max(1, Math.min(...p.eggLeft));
-    return `<small class="${n <= 1 ? 'hatch-last' : ''}" title="金蛋放 ${G.HATCH} 回合会孵化成随机一条鲑鱼">⏳${n}</small>`;
+    return `<small class="hatch${n <= 1 ? ' hatch-last' : ''}" title="金蛋放 ${G.HATCH} 回合会孵化成随机一条鲑鱼">${B.icon('hourglass', 15)}${n}</small>`;
   }
   // 刷新确认：手柄刷新后会自动连回来
   Net.guardRefresh(() => !!view && view.phase !== 'end',
@@ -112,7 +112,7 @@
     if (sel && sel.type === 'belt' && sel.id) { const i = view.belt.findIndex(c => c && c.id === sel.id); if (i < 0) sel = null; else sel.i = i; }
     const o = myTurn ? view.opts : null;
     const kingOpen = view.king.active && !view.king.by;
-    const TABS = [['belt', '传送带'], ['net', '渔网'], ['cooler', `后备箱 ${p.cooler.length}/${G.COOLER}`], ['boss', kingOpen ? '头目 👑' : '头目']];
+    const TABS = [['belt', '传送带'], ['net', '渔网'], ['cooler', `后备箱 ${p.cooler.length}/${G.COOLER}`], ['boss', kingOpen ? `头目 ${B.icon('crown', 16)}` : '头目']];
     if (sel && sel.type === 'belt' && sel.reserve) tab = 'net'; // 预留时顺手拿鱼：去渔网里点一条
     const tabs = `<div class="tabs">${TABS.map(([k, t]) => `<button class="tab${tab === k ? ' on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>`;
     const status = (cost) => { const n = B.short(p, cost); return n ? `<span class="st bad">差 ${n}</span>` : '<span class="st ok">买得起</span>'; };

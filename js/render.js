@@ -44,6 +44,31 @@
     return `<svg class="pl av-ic" viewBox="-44 -46 88 88" width="${size}" height="${size}" style="--pc:${esc(color)}" aria-hidden="true">${avatarShape(kind, name)}</svg>`;
   }
 
+  // ---------- 小图标（代替 emoji，统一成贴纸风：深色粗描边 + 白色贴纸边 + 游戏配色） ----------
+  const ICON = {
+    // 沙漏：上下两块木框，玻璃里上半残沙、下半堆沙，中间一道细沙流
+    hourglass: { box: '0 0 24 30', g:
+      '<path d="M5.5 5 H18.5 V7.5 Q18.5 12 13.6 15 Q18.5 18 18.5 22.5 V25 H5.5 V22.5 Q5.5 18 10.4 15 Q5.5 12 5.5 7.5 Z" fill="#f4f0ff" stroke="var(--line)" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M8.4 9 H15.6 Q14.6 11.8 12 13.4 Q9.4 11.8 8.4 9 Z" fill="var(--yellow)"/>' +
+      '<path d="M12 13.4 V19.5" stroke="var(--yellow)" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="M7.6 23.6 Q8.2 19.8 12 18.6 Q15.8 19.8 16.4 23.6 Z" fill="var(--yellow)"/>' +
+      '<rect x="3" y="2" width="18" height="4" rx="1.8" fill="var(--ink)" stroke="var(--line)" stroke-width="2.2"/>' +
+      '<rect x="3" y="24" width="18" height="4" rx="1.8" fill="var(--ink)" stroke="var(--line)" stroke-width="2.2"/>' },
+    // 王冠：三个尖，顶上小圆珠，底边一条带子
+    crown: { box: '0 0 30 24', g:
+      '<path d="M3.5 19 L2.5 7.5 L9.5 12.5 L15 4 L20.5 12.5 L27.5 7.5 L26.5 19 Z" fill="var(--yellow)" stroke="var(--line)" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<rect x="3.2" y="18.2" width="23.6" height="4" rx="1.6" fill="var(--ink)" stroke="var(--line)" stroke-width="2.2"/>' +
+      '<circle cx="15" cy="3.6" r="2.2" fill="var(--mag)" stroke="var(--line)" stroke-width="1.8"/><circle cx="2.6" cy="7" r="1.9" fill="var(--mag)" stroke="var(--line)" stroke-width="1.6"/><circle cx="27.4" cy="7" r="1.9" fill="var(--mag)" stroke="var(--line)" stroke-width="1.6"/>' },
+    // 粗箭头（向右）；向左的用 flip
+    arrow: { box: '0 0 30 22', g:
+      '<path d="M2.5 7.5 H15.5 V2.5 L27.5 11 L15.5 19.5 V14.5 H2.5 Z" fill="var(--lime)" stroke="var(--line)" stroke-width="2.4" stroke-linejoin="round"/>' },
+  };
+  function icon(name, size, cls) {
+    const ic = ICON[name]; if (!ic) return '';
+    const [, , w, h] = ic.box.split(' ').map(Number);
+    return `<svg class="ico ico-${name}${cls ? ' ' + cls : ''}" viewBox="${ic.box}" width="${(size * w / h).toFixed(1)}" height="${size}" aria-hidden="true">${ic.g}</svg>`;
+  }
+
   // ---------- 鱼 ----------
   function fish(f, size, extra) {
     const src = STICKER[f];
@@ -117,7 +142,7 @@
     </div>`;
   }
   // ---------- 回转传送带 ----------
-  // 两条传送带：上面一条从左往右（第 1–4 格），下面一条从右往左（第 5–8 格），转回左下角的后厨。
+  // 两条传送带：上面一条从左往右（第 1–4 格），下面一条从右往左（第 5–8 格），退回左下角的商会。
   // 每转一格，每个盘子从上一格的位置滑过来；第 4 格的盘子换到下面那条的右端。
   function belt(el, v, opts) {
     opts = opts || {};
@@ -132,7 +157,7 @@
     });
     const row = (cls, end, list) => `<div class="belt-row ${cls}"><div class="belt-end ${cls === 'top' ? 'in' : 'out'}" style="grid-row:1;grid-column:1">${end}</div>${list}</div>`;
     const parts = plates.map(p => p);
-    el.innerHTML = `<div class="belt-loop" style="--half:${half}">${row('top', '后厨<br>出餐 ➜', parts.slice(0, half).join(''))}${row('bottom', '⬅ 转回<br>后厨', parts.slice(half).join(''))}</div>`;
+    el.innerHTML = `<div class="belt-loop" style="--half:${half}">${row('top', `商会<br>出货<br>${icon('arrow', 26)}`, parts.slice(0, half).join(''))}${row('bottom', `${icon('arrow', 26, 'flip')}<br>退回<br>商会`, parts.slice(half).join(''))}</div>`;
   }
 
   // ---------- 结算：收购清单 ----------
@@ -143,5 +168,5 @@
       `<div class="r"><span>装备件数</span><span>${row.gear}</span></div><div class="r total"><span>合计</span><span><span class="pts-num" data-n="${row.pts}">${row.pts}</span> ${esc(T.currency)}</span></div></div>`;
   }
 
-  root.Board = { esc, avatar, abbr, fish, cost, card, net, boss, belt, short, lack, lackText, slip };
+  root.Board = { esc, avatar, abbr, icon, fish, cost, card, net, boss, belt, short, lack, lackText, slip };
 })(window);

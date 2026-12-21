@@ -366,3 +366,11 @@ a { color: var(--lime); }
 .s-disc .dc.egg { position: relative; }
 .s-disc .dc i.hatch { position: absolute; top: -9px; right: -6px; font-size: 10px; line-height: 14px; padding: 0 4px; border: 1.5px solid #fff; }
 .s-disc .dc i.hatch.last { background: var(--mag); }
+
+/* 小图标（代替 emoji）：和鱼贴纸一样加白色贴纸边 */
+.ico { display: inline-block; vertical-align: -0.18em; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 .6px #fff); overflow: visible; }
+.ico.flip { transform: scaleX(-1); }
+.wf small.hatch, .s-disc .dc i.hatch { display: inline-flex; align-items: center; gap: 1px; }
+.wf small.hatch .ico { margin-left: -2px; }
+.belt-end .ico { vertical-align: -0.25em; }
+.tab .ico-crown { vertical-align: -0.2em; }
