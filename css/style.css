@@ -397,3 +397,94 @@ a { color: var(--lime); }
 /* 首页底部：规则说明链接和版本号 */
 .landing-foot { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0 20px; font-size: 14px; color: var(--muted); text-align: center; }
 .landing-foot a { color: var(--cyan); font-family: var(--title); font-size: 17px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* 手机开的房间：房主大厅和分享面板 */
+.host-lobby { display: flex; flex-direction: column; gap: 12px; }
+.host-lobby .code, .share-body .code, #shareBody .code { font-size: 52px; line-height: 1.1; }
+.host-lobby .row button { flex: 1; }
+.share-btn { width: 100%; font-size: 20px; }
+.share-qr { align-self: center; background: #fff; padding: 10px; border-radius: 12px; border: 3px solid var(--line); box-shadow: 0 0 0 3px #fff; width: max-content; }
+.share-qr img, .share-qr canvas { display: block; }
+.share-link { display: flex; gap: 8px; align-items: stretch; }
+.share-link input { flex: 1; min-width: 0; font-size: 13px; padding: 8px 10px; }
+.share-link button { flex: none; padding: 8px 14px; }
+.host-tools { margin-top: 10px; }
+.host-tools button { flex: 1; }
+.end-phone > button[data-ctl] { width: 100%; max-width: 340px; }
+
+/* 声音开关 */
+.snd-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 14px; white-space: nowrap; }
+.snd-btn .ico { filter: none; }
+.snd-btn.locked { background: var(--yellow); color: var(--line); animation: snd-pulse 1.4s ease-in-out infinite; }
+.snd-btn.off { opacity: .7; }
+@keyframes snd-pulse { 50% { transform: scale(1.06) rotate(-2deg); } }
+.w-snd { flex: none; padding: 5px 7px; box-shadow: 0 0 0 2px #fff; }
+.w-snd span { display: none; }
+
+/* ================= 主屏幕和观战屏：平板、手机的排版 ================= */
+.stage-fit .topbar { gap: 10px; row-gap: 8px; flex-wrap: wrap; } /* 放不下一行（平板）就折成两行，不挤压 */
+.stage-fit .topbar > * { flex: none; }
+.stage-fit .turn-now { max-width: 280px; }
+.side-players { position: relative; }
+.side-snd { position: absolute; top: 10px; right: 12px; z-index: 2; } /* 声音开关放在「打工仔」卡片右上角；没开声音时变黄闪动，写「点一下开声音」 */
+
+/* 横屏但不够宽（平板横放）：右栏窄一些 */
+@media (min-aspect-ratio: 1/1) and (max-width: 1180px) {
+  .host.market { grid-template-columns: minmax(0, 1fr) 290px; gap: 12px; padding: 10px; }
+  .market .side { gap: 12px; padding: 4px 4px 8px; }
+  .market .side .tip { font-size: 12px; margin: 4px 0; }
+  .market .srow { padding: 5px 8px; }
+  .market .s-head .nm { font-size: 16px; }
+}
+/* 横屏又矮（手机横放）：右栏再窄，去掉说明，鱼的数字缩小 */
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  .host.market { grid-template-columns: minmax(0, 1fr) 230px; gap: 8px; padding: 6px; }
+  .market .side { gap: 8px; padding: 2px 4px 4px; }
+  .market .side .tip, .market .side h3 { display: none; }
+  .market .side > .card { padding: 8px; }
+  .market .plist { gap: 6px; }
+  .market .s-head { gap: 6px; }
+  .market .s-head .av-ic { width: 28px; height: 28px; }
+  .market .s-head .nm { font-size: 14px; }
+  .market .s-head .s-pts { font-size: 24px; }
+  .market .s-disc { gap: 2px; }
+  .market .s-disc .fish { width: 16px; height: 16px; }
+  .market .s-disc .dc b { font-size: 12px; }
+  .market .logbox { font-size: 12px; flex: none; min-height: 140px; }
+  .market .logbox .big { font-size: 13px; }
+  .market .report { bottom: 8px; min-width: 70%; padding: 8px 18px; border-width: 4px; }
+  .market .report .old { font-size: 13px; }
+  .market .report .new { font-size: 19px; }
+  .side-snd { position: static; display: flex; margin: 0 0 6px auto; }
+}
+/* 竖屏（平板竖放、手机竖放）：棋盘在上面按宽度铺满，记分板和行动记录排在下面 */
+@media (max-aspect-ratio: 1/1) {
+  .host.market { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding: 10px; }
+  .market .stage { overflow: visible; }
+  .market .side { padding: 4px; gap: 12px; min-height: 0; overflow: auto; }
+  .market .side > .card:nth-child(1) { flex: none; }
+  .market .side .plist { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+  .market .side .tip { margin: 2px 0 6px; }
+  .market .report { bottom: 20px; }
+  .market .logbox { min-height: 90px; }
+}
+/* 竖屏又窄（手机竖放）：整页往下滚，记分板一列，行动记录不限高度 */
+@media (max-aspect-ratio: 1/1) and (max-width: 640px) {
+  .host.market { height: auto; min-height: 100vh; padding: 6px; gap: 10px; }
+  .market .side { overflow: visible; }
+  .market .side .plist { grid-template-columns: 1fr; }
+  .market .logbox { flex: none; max-height: none; }
+  .market .report { position: fixed; z-index: 20; left: 6px; right: 6px; bottom: 10px; transform: rotate(-1deg); min-width: 0; max-width: none; padding: 10px 14px; }
+  .market .report .old { font-size: 14px; }
+  .market .report .new { font-size: 20px; }
+}
+
+/* 手柄：顶部短暂叠加的单条行动提示（和主屏幕的黄色提示框同一种样子，小一号） */
+.act-toast { position: fixed; z-index: 70; top: 8px; left: 50%; width: min(540px, calc(100% - 20px)); transform: translateX(-50%) rotate(-1deg);
+  background: var(--yellow); color: var(--line); border: 3px solid var(--line); border-radius: 14px; box-shadow: 0 0 0 3px #fff, 3px 5px 0 3px rgba(6, 3, 14, .55);
+  padding: 10px 14px; font-family: var(--title); font-size: 17px; line-height: 1.35; text-align: center; cursor: pointer; }
+.act-toast.big { background: var(--lime); }
+.act-toast.in { animation: act-in .25s cubic-bezier(.3, 1.4, .5, 1); }
+.act-toast.out { animation: act-out .25s ease-in forwards; }
+@keyframes act-in { from { transform: translate(-50%, -140%) rotate(-1deg); } }
+@keyframes act-out { to { transform: translate(-50%, -140%) rotate(-1deg); opacity: 0; } }

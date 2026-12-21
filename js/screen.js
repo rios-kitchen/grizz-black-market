@@ -28,7 +28,7 @@
     <div class="report hidden" data-k="report"></div>
   </div>
   <div class="side">
-    <div class="card"><h3>打工仔</h3><p class="muted tip">${legend()}</p><div class="plist" data-k="plist"></div></div>
+    <div class="card side-players"><button class="ghost snd-btn side-snd" data-k="snd"></button><h3>打工仔</h3><p class="muted tip">${legend()}</p><div class="plist" data-k="plist"></div></div>
     <div class="card logbox" data-k="log"></div>
   </div>
 </div>`;
@@ -65,7 +65,8 @@
     opts = opts || {};
     el.innerHTML = boardHtml(opts.quit);
     const q = (k) => el.querySelector(`[data-k="${k}"]`);
-    let lastLog = null, reportTimer = null, shown = false;
+    let lastLog = null, reportTimer = null, shown = false, lastTurn;
+    if (root.Sfx) Sfx.button(q('snd'));
 
     function showReport(v) {
       const recent = v.log.slice(-3).map(l => l.text);
@@ -91,6 +92,9 @@
       q('plist').innerHTML = v.players.map(p => scoreRow(p, v, info.online)).join('');
       q('log').innerHTML = logHtml(v);
       // 有新的行动记录就弹提示框；中途打开的观战屏不把旧记录再弹一遍
+      // 换人行动时响一声（刚打开时不响）
+      if (root.Sfx && lastTurn !== undefined && v.phase === 'play' && v.turn && v.turn !== lastTurn) Sfx.turn();
+      lastTurn = v.phase === 'play' ? v.turn : null;
       const n = v.logCount || 0;
       if (lastLog !== null && (n !== lastLog || v.phase !== 'play')) showReport(v);
       lastLog = n;
@@ -99,9 +103,20 @@
     // 主屏幕内容先按固定的设计宽度排版，再整体缩放到刚好放进窗口（像电视画面），不用滚动就能看到渔网和头目
     // 排版宽度跟着窗口的宽高比走：窗口偏窄偏高时排得窄一些再放大，让棋盘尽量占满屏幕
     const DESIGN_MIN = 760, DESIGN_MAX = 1100;
+    // 竖屏（平板竖放、手机竖放）：棋盘在上面按宽度放大，记分板和行动记录排在下面（和 style.css 里的竖屏规则对应）
+    const PORTRAIT = window.matchMedia ? matchMedia('(max-aspect-ratio: 1/1)') : null;
+    if (PORTRAIT && PORTRAIT.addEventListener) PORTRAIT.addEventListener('change', () => fit());
     function fit() {
       const f = q('fit'), box = f.parentElement;
       const W = box.clientWidth, H = box.clientHeight;
+      if (PORTRAIT && PORTRAIT.matches) {
+        if (!shown || W < 50) return;
+        f.style.width = DESIGN_MIN + 'px'; f.style.zoom = 1;
+        // 按宽度铺满；棋盘最多占屏幕高度的六成，留地方给记分板
+        const z = Math.min(1.6, W / DESIGN_MIN, window.innerHeight * 0.6 / f.scrollHeight);
+        f.style.zoom = (Math.floor(z * 100) / 100).toString();
+        return;
+      }
       if (!shown || W < 50 || H < 50) return; // 标签页在后台时量不准，等回到前台再算
       let D = 1000, z = 1;
       for (let k = 0; k < 3; k++) { // 量一下这个宽度下内容多高，按宽高比调整宽度，重复几次就稳定了
