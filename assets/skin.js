@@ -13,7 +13,7 @@
 window.SKIN = {
   text: {
     title: '熊先生黑市',             // 游戏名
-    subtitle: 'GRIZZCO BLACK MARKET · 2–6 人收鱼桌游',
+    subtitle: 'GRIZZ BLACK MARKET · 2–6 人收鱼桌游',
     company: '熊先生商会',           // 工资单抬头
     boss: '熊先生',                 // 雇主的称呼
     currency: '分',                    // 结算单上的分数单位

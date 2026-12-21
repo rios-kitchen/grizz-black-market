@@ -26,7 +26,7 @@
   const SKIN = root.SKIN || {};
   const NAMES = Object.assign({}, SKIN.names || {});
   const TEXT = Object.assign({
-    title: '熊先生黑市', subtitle: 'GRIZZCO BLACK MARKET · 2–6 人收鱼桌游', company: '熊先生商会', boss: '熊先生', currency: '熊先生点数',
+    title: '熊先生黑市', subtitle: 'GRIZZ BLACK MARKET · 2–6 人收鱼桌游', company: '熊先生商会', boss: '熊先生', currency: '熊先生点数',
   }, SKIN.text || {});
 
   // ---------- 基础数据 ----------
@@ -108,7 +108,7 @@
   function startGame(s) {
     const n = s.players.length;
     if (n < 2 || n > 6) return false;
-    s.players.forEach(p => { p.total = 0; p.waves = []; p.gearTotal = 0; p.led = false; });
+    s.players.forEach(p => { p.total = 0; p.waves = []; p.gearTotal = 0; p.bossKills = 0; p.kingKills = 0; p.led = false; });
     const k = Math.floor(rng(s) * n);
     s.players = s.players.slice(k).concat(s.players.slice(0, k));
     s.wave = 1; s.result = null; s.waveResult = null;
@@ -330,9 +330,10 @@
   // 一波结束：分数记进累计；不到 3 波就停在 waveEnd 等主机开下一波，3 波打完就整场结算
   // 结算小票的明细：先列本波的装备 / 头目 / 鲑鱼之王，第 2 波起再加一行本波小计和前面每一波的分数
   function slipLines(s, p) {
-    const lines = [['本波装备', p.gear.reduce((t, c) => t + c.pts, 0)],
-      ['本波讨伐头目', s.bosses.reduce((t, b) => t + (b.got[p.id] || 0), 0)],
-      ['本波' + BOSS_NAME.king, s.king.by === p.id ? KING.pts : 0]];
+    const w = s.wave > 1 ? `第 ${s.wave} 波` : '本波'; // 第 2 波起写明是哪一波，免得和三波合计混在一起
+    const lines = [[w + '装备', p.gear.reduce((t, c) => t + c.pts, 0)],
+      [w + '讨伐头目', s.bosses.reduce((t, b) => t + (b.got[p.id] || 0), 0)],
+      [w + BOSS_NAME.king, s.king.by === p.id ? KING.pts : 0]];
     if (s.wave > 1) {
       lines.push([`第 ${s.wave} 波小计`, p.pts, 'sub']);
       p.waves.slice(0, -1).forEach((x, i) => lines.push([`第 ${i + 1} 波`, x]));
@@ -340,7 +341,12 @@
     return lines;
   }
   function finish(s) {
-    s.players.forEach(p => { p.waves.push(p.pts); p.total += p.pts; p.gearTotal += p.gear.length; });
+    s.players.forEach(p => {
+      p.waves.push(p.pts); p.total += p.pts; p.gearTotal += p.gear.length;
+      // 三波累计打倒了几只头目、几次鲑鱼之王（只计数，不算分；分已经在明细里）
+      p.bossKills = (p.bossKills || 0) + s.bosses.filter(b => b.by.includes(p.id)).length;
+      p.kingKills = (p.kingKills || 0) + (s.king.by === p.id ? 1 : 0);
+    });
     const order = (a, b) => b.total - a.total || a.gearTotal - b.gearTotal;
     const rank = s.players.slice().sort(order);
     if (s.wave < WAVES) {
@@ -355,7 +361,9 @@
     const winners = rank.filter(p => order(p, top) === 0);
     s.result = {
       winners: winners.map(p => p.id),
-      rows: rank.map(p => ({ id: p.id, name: p.name, pts: p.total, gear: p.gearTotal, lines: slipLines(s, p) })),
+      rows: rank.map(p => ({ id: p.id, name: p.name, pts: p.total, gear: p.gearTotal, lines: slipLines(s, p),
+        kills: { bosses: p.bossKills, king: p.kingKills } })),
+      kills: { bosses: s.players.reduce((t, p) => t + p.bossKills, 0), king: s.players.reduce((t, p) => t + p.kingKills, 0) },
     };
     addLog(s, `${WAVES} 波全部收工！${winners.map(p => p.name).join('、')} 赢了（累计 ${top.total} 分）。`, true);
   }

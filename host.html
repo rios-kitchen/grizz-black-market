@@ -6,7 +6,7 @@
 <title>熊先生黑市 · 主屏幕</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik+Mono+One&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=78">
+<link rel="stylesheet" href="css/style.css?v=86">
 <script>
 // 手机打开「开房间」：默认这台手机自己当房间和手柄，不开主屏幕；平板、电脑照旧当主屏幕。加 ?screen=1 可以强制当主屏幕
 (function () {
@@ -20,16 +20,30 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
+<div class="rotate-tip" role="alert">
+  <svg viewBox="0 0 120 100" width="150" height="125" aria-hidden="true">
+    <rect x="10" y="16" width="46" height="70" rx="8" fill="var(--panel)" stroke="#fff" stroke-width="5" stroke-dasharray="7 6"/>
+    <rect x="40" y="44" width="72" height="46" rx="8" fill="var(--yellow)" stroke="var(--line)" stroke-width="4"/>
+    <circle cx="105" cy="67" r="3" fill="var(--line)"/>
+    <path d="M40 10 Q78 4 92 34" fill="none" stroke="var(--lime)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M82 30 L93 37 L98 24" fill="none" stroke="var(--lime)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <b>请把屏幕横过来</b>
+  <span>主屏幕和观战屏只支持横屏显示</span>
+</div>
+
 <div id="screen"></div>
 
 <div class="overlay" id="ovLobby">
   <div class="card">
-    <div class="logo" data-title>熊先生黑市<small id="subT">GRIZZCO BLACK MARKET · 2–6 人收鱼桌游</small></div>
+    <div class="logo" data-title>熊先生黑市<small id="subT">GRIZZ BLACK MARKET · 2–6 人收鱼桌游</small></div>
     <div class="lobby">
       <div>
         <span class="sticker">房间码</span>
         <div class="code" id="lCode">····</div>
+        <div class="qr-cap">手机扫码加入</div>
         <div class="qr" id="qr"></div>
+        <ol class="join-steps"><li>扫码</li><li>起名、选头像</li><li>等主机点「开张收鱼」</li></ol>
         <div class="muted" style="word-break:break-all;font-size:13px" id="lUrl"></div>
         <div class="muted" id="lNet" style="font-size:13px;margin-top:6px"></div>
         <div id="lWarn" style="color:var(--yellow);font-size:13px"></div>
@@ -54,14 +68,14 @@
 
 <div class="overlay hidden" id="ovEnd"><div class="card" id="ovEndBody"></div></div>
 
-<script src="assets/skin.js?v=78"></script>
-<script src="assets/weapons.js?v=78"></script>
-<script src="js/game.js?v=78"></script>
-<script src="js/net.js?v=78"></script>
-<script src="js/render.js?v=78"></script>
-<script src="js/sfx.js?v=78"></script>
-<script src="js/screen.js?v=78"></script>
-<script src="js/room.js?v=78"></script>
-<script src="js/host.js?v=78"></script>
+<script src="assets/skin.js?v=86"></script>
+<script src="assets/weapons.js?v=86"></script>
+<script src="js/game.js?v=86"></script>
+<script src="js/net.js?v=86"></script>
+<script src="js/render.js?v=86"></script>
+<script src="js/sfx.js?v=86"></script>
+<script src="js/screen.js?v=86"></script>
+<script src="js/room.js?v=86"></script>
+<script src="js/host.js?v=86"></script>
 </body>
 </html>

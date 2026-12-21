@@ -47,7 +47,7 @@
     $('lUrl').textContent = room.code ? joinUrl() : '正在开房间……';
     if (Net.LOCAL) $('lWarn').textContent = '本机测试模式：只能在这台电脑的同一个浏览器里开手柄页。';
     else if (location.protocol === 'file:') $('lWarn').textContent = '现在是直接打开的本地文件，朋友没法用这个链接；用 GitHub Pages 网址打开。';
-    if (room.code && qrFor !== room.code && window.QRCode) { $('qr').innerHTML = ''; new QRCode($('qr'), { text: joinUrl(), width: 170, height: 170 }); qrFor = room.code; }
+    if (room.code && qrFor !== room.code && window.QRCode) { $('qr').innerHTML = ''; new QRCode($('qr'), { text: joinUrl(), width: 230, height: 230 }); qrFor = room.code; }
     if (!window.QRCode) $('qr').classList.add('hidden');
     const watchers = room.watchers();
     $('lWatch').innerHTML = room.code ? `不方便共享屏幕？其他人在电脑或平板上打开观战屏，就能看到这块主屏幕：<br><a href="${esc(joinUrl('watch.html'))}" target="_blank">${esc(joinUrl('watch.html'))}</a>${watchers ? `<br>正在观战：${watchers} 个屏幕` : ''}` : '';

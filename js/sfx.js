@@ -49,22 +49,18 @@
     <path d="M3 8 H8 L14 3 V19 L8 14 H3 Z" fill="var(--yellow)" stroke="var(--line)" stroke-width="2" stroke-linejoin="round"/>
     ${on ? '<path d="M17.5 7.5 Q20 11 17.5 14.5 M20.5 5 Q25 11 20.5 17" fill="none" stroke="var(--line)" stroke-width="2.4" stroke-linecap="round"/>'
          : '<path d="M17.5 7.5 L24 14.5 M24 7.5 L17.5 14.5" stroke="var(--mag)" stroke-width="2.6" stroke-linecap="round"/>'}</svg>`;
-  // 声音开关按钮：点一下开/关；浏览器还没允许出声时显示「点一下开声音」
+  // 声音开关按钮：只有喇叭图标，鼠标停在上面会显示说明；点一下开/关
+  // （浏览器要求页面先被点过才能出声，点页面任何地方都会顺带解锁）
   function button(el) {
     const draw = () => {
-      const locked = !muted && (!ctx || ctx.state !== 'running');
-      el.innerHTML = speaker(!muted) + (locked ? '<span>点一下开声音</span>' : '');
-      el.title = muted ? '声音已关，点一下打开' : locked ? '浏览器要先点一下页面才能出声' : '声音已开，点一下关掉';
+      el.innerHTML = speaker(!muted);
+      el.title = muted ? '声音已关闭，点击开启' : '声音已打开，点击关闭';
+      el.setAttribute('aria-label', el.title);
       el.classList.toggle('off', muted);
-      el.classList.toggle('locked', locked);
     };
-    // 按下时先记住「是不是还没开声音」：整页的解锁在按下时就会生效，等到 click 时已经分不清了
-    el.onpointerdown = () => { el._wasLocked = el.classList.contains('locked'); };
     el.onclick = (e) => {
       e.stopPropagation();
-      const locked = el._wasLocked != null ? el._wasLocked : (!muted && (!ctx || ctx.state !== 'running'));
-      el._wasLocked = null;
-      if (!locked) { muted = !muted; try { localStorage.setItem(KEY, muted ? 'off' : 'on'); } catch (err) {} }
+      muted = !muted; try { localStorage.setItem(KEY, muted ? 'off' : 'on'); } catch (err) {}
       unlock();
       notify();
       if (!muted) setTimeout(turn, 60); // 试听一下

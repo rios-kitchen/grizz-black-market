@@ -108,7 +108,7 @@ input:focus, select:focus { border-color: var(--lime); box-shadow: 0 0 0 3px var
 .logbox { flex: 1; overflow: auto; font-size: 14px; line-height: 1.6; min-height: 0; }
 .logbox .big { color: var(--yellow); font-family: var(--title); font-size: 16px; }
 .report { position: absolute; left: 50%; top: 14px; transform: translateX(-50%) rotate(-1.5deg); background: var(--yellow); color: var(--line); border: 4px solid var(--line); border-radius: 18px; padding: 14px 24px; font-family: var(--title); font-size: 24px; max-width: 80%; z-index: 20; line-height: 1.45; box-shadow: var(--edge); }
-.overlay { position: fixed; inset: 0; background: rgba(8, 5, 16, .9); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 28px; overflow: auto; }
+.overlay { position: fixed; inset: 0; background: rgba(8, 5, 16, .9); display: flex; align-items: safe center; justify-content: safe center; z-index: 50; padding: 28px; overflow: auto; }
 .overlay > .card { max-width: 1120px; width: 100%; }
 .lobby { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 14px; }
 .code { font-family: var(--num); font-size: 84px; color: var(--lime); letter-spacing: 12px; line-height: 1; -webkit-text-stroke: 3px var(--line); paint-order: stroke fill; text-shadow: 5px 6px 0 var(--line), -3px -3px 0 #fff, 3px -3px 0 #fff, -3px 3px 0 #fff; margin: 8px 0; }
@@ -415,9 +415,7 @@ a { color: var(--lime); }
 /* 声音开关 */
 .snd-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 14px; white-space: nowrap; }
 .snd-btn .ico { filter: none; }
-.snd-btn.locked { background: var(--yellow); color: var(--line); animation: snd-pulse 1.4s ease-in-out infinite; }
 .snd-btn.off { opacity: .7; }
-@keyframes snd-pulse { 50% { transform: scale(1.06) rotate(-2deg); } }
 .w-snd { flex: none; padding: 5px 7px; box-shadow: 0 0 0 2px #fff; }
 .w-snd span { display: none; }
 
@@ -425,8 +423,8 @@ a { color: var(--lime); }
 .stage-fit .topbar { gap: 10px; row-gap: 8px; flex-wrap: wrap; } /* 放不下一行（平板）就折成两行，不挤压 */
 .stage-fit .topbar > * { flex: none; }
 .stage-fit .turn-now { max-width: 280px; }
-.side-players { position: relative; }
-.side-snd { position: absolute; top: 10px; right: 12px; z-index: 2; } /* 声音开关放在「打工仔」卡片右上角；没开声音时变黄闪动，写「点一下开声音」 */
+.side-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; } /* 「打工仔」标题和声音开关同一行，不压住下面的说明 */
+.side-snd { flex: none; margin-top: -8px; padding: 4px 9px; }
 
 /* 横屏但不够宽（平板横放）：右栏窄一些 */
 @media (min-aspect-ratio: 1/1) and (max-width: 1180px) {
@@ -455,7 +453,6 @@ a { color: var(--lime); }
   .market .report { bottom: 8px; min-width: 70%; padding: 8px 18px; border-width: 4px; }
   .market .report .old { font-size: 13px; }
   .market .report .new { font-size: 19px; }
-  .side-snd { position: static; display: flex; margin: 0 0 6px auto; }
 }
 /* 竖屏（平板竖放、手机竖放）：棋盘在上面按宽度铺满，记分板和行动记录排在下面 */
 @media (max-aspect-ratio: 1/1) {
@@ -488,3 +485,59 @@ a { color: var(--lime); }
 .act-toast.out { animation: act-out .25s ease-in forwards; }
 @keyframes act-in { from { transform: translate(-50%, -140%) rotate(-1deg); } }
 @keyframes act-out { to { transform: translate(-50%, -140%) rotate(-1deg); opacity: 0; } }
+
+/* 主屏幕、观战屏：传送带两端和「渔网 / 讨伐头目 / 打工仔」标题放大（方案 B） */
+.market .belt-end { font-size: 23px; }
+.market .nets-card > h3, .market .bosses-card > h3, .market .side-players h3 { font-size: 29px; }
+/* 标题往上提：字顶到卡片上边框的距离 ≈ 卡片底边留白（16px） */
+.market .nets-card > h3, .market .bosses-card > h3, .market .side-players h3 { display: block; width: max-content; line-height: 1; margin: -6px 0 10px; }
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) { .market .side-players h3 { display: none; } .side-head { justify-content: flex-end; margin-bottom: 6px; } } /* 手机横屏：右栏省掉标题 */
+@media (max-aspect-ratio: 1/1) and (max-width: 640px) { .market .side-players h3 { font-size: 23px; margin-top: -4px; } } /* 手机竖屏：右栏不缩放，标题小一号 */
+
+/* ---------- 设计评审后的修改 ---------- */
+/* F8：副标题在窄屏上可以换行，不再撑出屏幕 */
+.logo small { max-width: 100%; white-space: normal; }
+/* 首页和手柄的简短规则：要点列表 */
+.rules { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 8px; line-height: 1.55; }
+.rules li::marker { color: var(--lime); }
+.rules b { color: var(--yellow); }
+details.more > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; color: var(--muted); font-family: var(--title); }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::after { content: ''; width: 9px; height: 9px; border-right: 3px solid currentColor; border-bottom: 3px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s; }
+details.more[open] > summary::after { transform: rotate(225deg) translate(-2px, -2px); }
+details.more > summary h3 { margin: 0; color: var(--text); }
+details.card.more > summary::after { margin-left: auto; }
+details.more > p { margin-top: 10px; }
+.card > details.more { margin-top: 10px; }
+/* F6：标签上的绿色数字＝这页现在能做几件事 */
+.tab { position: relative; }
+.tab-can { position: absolute; top: -9px; right: -6px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--lime); color: var(--line); border: 2px solid var(--line); font-family: var(--num); font-size: 13px; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+/* F3：操作条里的「怎么玩」 */
+.ab-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ab-rules { flex: none; padding: 4px 12px; font-size: 14px; background: transparent; color: var(--muted); box-shadow: none; border: 2px solid var(--muted); }
+/* F10：大数字标上「本波」 */
+.w-pts { display: inline-flex; align-items: baseline; gap: 3px; }
+.w-pts .w-cap { font-size: 12px; color: var(--muted); }
+.s-ptsw { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.s-ptsw > small { font-size: 11px; color: var(--muted); font-family: var(--title); margin-bottom: 2px; }
+/* F11：小票合计下面的「统计」组 */
+.slip-stats { margin-top: 6px; padding-top: 4px; border-top: 1px dashed #8c84a0; color: #5f5873; font-size: 13px; }
+/* F14：手机结算页的名次和赢家 */
+.end-rank { display: flex; flex-direction: column; align-items: center; gap: 8px; font-family: var(--title); font-size: 18px; text-align: center; }
+.end-rank .sticker { font-size: 26px; padding: 4px 18px; }
+/* F15：大厅二维码的说明和加入步骤 */
+.qr-cap { margin-top: 12px; font-family: var(--title); font-size: 20px; color: var(--lime); }
+.join-steps { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 4px; padding: 0; list-style: none; counter-reset: st; font-family: var(--title); font-size: 15px; }
+.join-steps li { counter-increment: st; display: flex; align-items: center; gap: 6px; }
+.join-steps li::before { content: counter(st); width: 22px; height: 22px; border-radius: 50%; background: var(--yellow); color: var(--line); border: 2px solid var(--line); display: grid; place-items: center; font-family: var(--num); font-size: 13px; }
+/* F16：手机、平板竖着拿时，主屏幕和观战屏提示转成横屏 */
+.rotate-tip { display: none; }
+@media (orientation: portrait) and (pointer: coarse) {
+  .rotate-tip { display: flex; position: fixed; inset: 0; z-index: 200; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--bg, #1a1426); text-align: center; padding: 30px; }
+  .rotate-tip b { font-family: var(--title); font-size: 34px; }
+  .rotate-tip span { color: var(--muted); font-size: 18px; }
+  .rotate-tip svg { animation: rot-hint 2.4s ease-in-out infinite; }
+}
+@keyframes rot-hint { 0%, 30% { transform: rotate(0); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .rotate-tip svg { animation: none; } }
+.nw { white-space: nowrap; }

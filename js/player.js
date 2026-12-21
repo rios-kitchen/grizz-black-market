@@ -91,6 +91,7 @@
       if (view.turn === me || (sel && sel.reserve)) sel = null; // 轮到自己时重新选；别人行动时保留预览
       give = {}; msg = '';
       if (view.turn === me && lastTurn !== null && navigator.vibrate) navigator.vibrate(120); // 轮到我了
+      if (view.turn === me && view.firstMove) tab = 'net'; // 先手第一轮只能捞网：直接打开渔网页
       // 回合开始的音效：轮到自己是更亮的三连音，别人的回合是轻的两声
       if (!first && view.phase === 'play' && view.turn) { if (view.turn === me) Sfx.mine(); else Sfx.turn(); }
       lastTurn = view.turn;
@@ -128,6 +129,7 @@
       <div class="plist">${v.players.map(q => `<div class="prow">${B.avatar(q.kind, q.color, 40, q.name)}<span class="nm">${esc(q.name)}${q.id === me ? '（你）' : ''}</span>${tag(q)}</div>`).join('')}</div>
       <div class="row"><button class="ghost" data-ctl="addBot" ${n >= 6 ? 'disabled' : ''}>加电脑玩家</button><button class="ghost" data-ctl="removeBot" ${v.players.some(q => q.bot) ? '' : 'disabled'}>减电脑玩家</button></div>
       <button class="primary" data-ctl="start" ${n >= 2 ? '' : 'disabled'} style="width:100%;font-size:22px">开张收鱼</button>
+      <button class="ghost" data-rules style="width:100%">怎么玩</button>
       <p class="muted tip">2–6 人开局，人不够可以加电脑玩家。${watchers ? `正在观战：${watchers} 个屏幕。` : ''}<br>你的手机就是房间：对局中别锁屏，也别切到别的应用太久，不然大家可能会断线。</p>
       ${msg ? `<p class="muted">${esc(msg)}</p>` : ''}</div>`;
   }
@@ -170,6 +172,11 @@
   $('share').onclick = (e) => { if (e.target === $('share')) $('share').classList.add('hidden'); };
 
   // ---------- 全场面板 ----------
+  // 「怎么玩」：扫码进来的朋友不会经过首页，手柄上随时能看规则
+  function openRules() { $('rulesBody').innerHTML = B.rules(G); $('rules').classList.remove('hidden'); }
+  $('rulesClose').onclick = () => $('rules').classList.add('hidden');
+  $('rules').onclick = (e) => { if (e.target === $('rules')) $('rules').classList.add('hidden'); };
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-rules]')) openRules(); });
   function openSheet() { sheetOpen = true; renderSheet(); }
   function closeSheet() { sheetOpen = false; $('sheet').classList.add('hidden'); }
   $('sheetClose').onclick = closeSheet;
@@ -212,7 +219,7 @@
     const p = myself();
     if (view.phase === 'lobby' && HOST) { root.innerHTML = hostLobby(); bindHost(root); return; }
     if (view.phase === 'lobby') {
-      root.innerHTML = `<div class="card center"><div class="logo" style="font-size:30px">${esc(T.title)}</div><p><span class="sticker">已报名</span></p><p>等主机开张……</p>
+      root.innerHTML = `<div class="card center"><div class="logo" style="font-size:30px">${esc(T.title)}</div><p><span class="sticker">已报名</span></p><p>等主机开张……</p><p><button class="ghost" data-rules>先看看怎么玩</button></p>
         <div class="plist">${view.players.map(q => `<div class="prow">${B.avatar(q.kind, q.color, 40, q.name)}<span class="nm">${esc(q.name)}${q.id === me ? '（你）' : ''}</span>${q.bot ? '<span class="tag wait">电脑</span>' : ''}</div>`).join('')}</div></div>`;
       return;
     }
@@ -226,7 +233,9 @@
     if (view.phase === 'end') {
       const r = view.result, row = r.rows.findIndex(x => x.id === me);
       const won = r.winners.includes(me);
+      const winNames = r.winners.map(id => (view.players.find(q => q.id === id) || {}).name).filter(Boolean).join('、');
       root.innerHTML = `<div class="end-phone"><div class="banner${won ? '' : ' bad'}" style="font-size:34px">${won ? '你赢了！' : '收工'}</div>
+        ${row >= 0 ? `<div class="end-rank"><span class="sticker">第 ${row + 1} 名</span>${won ? (r.winners.length > 1 ? `和 ${esc(r.winners.filter(id => id !== me).map(id => (view.players.find(q => q.id === id) || {}).name).join('、'))} 并列第一` : '') : `${esc(winNames)} 赢了`}</div>` : ''}
         ${row >= 0 ? B.slip(r.rows[row], row, T, '三波合计') : ''}<button class="ghost" data-all>看所有人的小票</button>${HOST ? '<button class="primary" data-ctl="again">再开一局</button><button class="ghost" data-ctl="toLobby">回大厅（换人）</button>' : '<p class="muted center">等主机点「再开一局」</p>'}</div>`;
       root.querySelector('[data-all]').onclick = openSheet; bindHost(root);
       return;
@@ -240,8 +249,8 @@
     const wallet = `<div class="wallet${myTurn ? ' now' : ''}">
       <div class="w-fish">${G.FISH.map(f => `<div class="wf" style="--fc:${G.FISH_COLOR[f]}">${B.fish(f, 56)}<b>${p.fish[f]}</b>${p.disc[f] ? `<small title="装备永久折扣">+${p.disc[f]}</small>` : ''}</div>`).join('')}
         <div class="wf egg" style="--fc:${G.FISH_COLOR.egg}">${B.fish('egg', 56)}<b>${p.fish.egg}</b>${eggBadge(p)}</div></div>
-      <div class="w-line"><span class="w-st">${myTurn ? '轮到你了！' : `等 ${esc(tp ? tp.name : '')} 行动……`}${view.lastRound ? ' · 最后一轮' : ''}<small class="w-wave">第 ${view.wave}/${view.waves} 波 · 累计 ${p.total} 分</small></span>
-        <span class="w-held${held >= G.HAND - 2 ? ' warn' : ''}">手里 ${held}/${G.HAND}</span><span class="w-pts"><span class="pts-num" data-n="${p.pts}">${p.pts}</span><small>/${view.win} 分</small></span><button class="w-snd snd-btn" data-snd></button><button class="w-all" data-all title="看所有人的鱼、分数和行动记录">全场</button></div>
+      <div class="w-line"><span class="w-st">${myTurn ? '轮到你了！' : `等 ${esc(tp ? tp.name : '')} 行动……`}${view.lastRound ? ' · 最后一轮' : ''}<small class="w-wave">第 ${view.wave}/${view.waves} 波${view.wave > 1 ? ` · 累计 ${p.total} 分` : ''}</small></span>
+        <span class="w-held${held >= G.HAND - 2 ? ' warn' : ''}">手里 ${held}/${G.HAND}</span><span class="w-pts"><small class="w-cap">本波</small><span class="pts-num" data-n="${p.pts}">${p.pts}</span><small>/${view.win} 分</small></span><button class="w-snd snd-btn" data-snd></button><button class="w-all" data-all title="看所有人的鱼、分数和行动记录">全场</button></div>
     </div>`;
     if (myTurn && view.must && view.must.type === 'discard') { root.innerHTML = wallet + discardUI(p); bindDiscard(p); return; }
     // 传送带每次都会转：按装备 id 找回它现在在第几格，转走了就取消选择
@@ -250,7 +259,10 @@
     const kingOpen = view.king.active && !view.king.by;
     const TABS = [['belt', '传送带'], ['net', '渔网'], ['cooler', `后备箱 ${p.cooler.length}/${G.COOLER}`], ['boss', kingOpen ? `头目 ${B.icon('crown', 16)}` : '头目']];
     if (sel && sel.type === 'belt' && sel.reserve) tab = 'net'; // 预留时顺手拿鱼：去渔网里点一条
-    const tabs = `<div class="tabs">${TABS.map(([k, t]) => `<button class="tab${tab === k ? ' on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>`;
+    // 轮到自己时，标签上的绿色数字＝这一页现在能做的事（先手第一轮只能捞网）
+    const can = o ? { belt: view.firstMove ? 0 : o.buyBelt.length, net: o.nets.length, cooler: view.firstMove ? 0 : o.buyCooler.length,
+      boss: view.firstMove ? 0 : o.bosses.length + (o.king ? 1 : 0) } : {};
+    const tabs = `<div class="tabs" role="tablist">${TABS.map(([k, t]) => `<button class="tab${tab === k ? ' on' : ''}" role="tab" aria-selected="${tab === k}" data-tab="${k}">${t}${can[k] ? `<span class="tab-can" title="现在能做 ${can[k]} 件事">${can[k]}</span>` : ''}</button>`).join('')}</div>`;
     const status = (cost) => { const n = B.short(p, cost); return n ? `<span class="st bad">差 ${n}</span>` : '<span class="st ok">买得起</span>'; };
     const thumb = (c) => c.img ? `<img class="li-art" src="${esc(c.img)}" alt="" loading="lazy">` : '';
     const gearRow = (c, attr, isSel, extra) => `<div class="li${isSel ? ' sel' : ''}${B.short(p, c.price || c.cost) ? '' : ' ok'}" ${attr}>
@@ -314,7 +326,7 @@
       if (sel.type === 'boss') { const b = view.bosses[sel.i]; head = `${esc(b.name)} · <span class="pts-num" data-n="+${b.next}">+${b.next}</span> 分`; detail = b.by.includes(me) ? '你已经打过这只了' : B.lackText(p, b.cost) + (b.after != null ? `<br><small class="muted">这一轮已经有人打过，这一轮打还是 +${b.next}，下一轮降到 +${b.after}</small>` : ''); btns = `<button class="primary" data-go="boss" ${dis(o && o.bosses.includes(sel.i))}>讨伐</button>`; }
       if (sel.type === 'king') { head = `${esc(view.king.name)} · <span class="pts-num" data-n="+${view.king.pts}">+${view.king.pts}</span> 分`; detail = B.lackText(p, view.king.cost) + '<br><small class="muted">打倒后这一轮打完，这一波就结束</small>'; btns = `<button class="primary" data-go="king" ${dis(o && o.king)}>讨伐</button>`; }
     }
-    return `<div class="actbar"><div class="ab-head">${msg ? esc(msg) : head}</div>${detail ? `<div class="ab-detail">${detail}</div>` : ''}<div class="row">${btns}</div></div>`;
+    return `<div class="actbar"><div class="ab-head">${msg ? esc(msg) : head}${!sel && !msg ? '<button class="ab-rules" data-rules>怎么玩</button>' : ''}</div>${detail ? `<div class="ab-detail">${detail}</div>` : ''}<div class="row">${btns}</div></div>`;
   }
   function bindBar() {
     document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {

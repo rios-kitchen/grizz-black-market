@@ -15,11 +15,11 @@
   const AV = {
     squid: { // 斯普拉遁鱿鱼灯：尖顶 + 两侧短鳍 + 直身 + 波浪底边
       body: 'M0,-42 Q4,-42 8,-38 L36,-13 Q39,-8 34,-7 L29,-7 L29,24' + SCALLOP(29, 24) + ' L-29,-7 L-34,-7 Q-39,-8 -36,-13 L-8,-38 Q-4,-42 0,-42Z',
-      text: [0, 8],
+      text: [0, -3], // 字放在整个图形（含尖顶）的重心上
     },
     octo: { // 斯普拉遁章鱼灯：圆顶 + 直身 + 波浪底边
       body: 'M29,24' + SCALLOP(29, 24) + ' L-29,-11 A29,29 0 0 1 29,-11Z',
-      text: [0, 1],
+      text: [0, -5], // 字放在整个图形（含圆顶）的重心上
     },
   };
   // 名字缩写：英文取单词首字母（最多 2 个），中文等取第一个字
@@ -165,8 +165,25 @@
   function slip(row, rank, T, sub) {
     return `<div class="slip"><h3>${esc(T.company)} · ${esc(sub || '收购清单')}<br>第 ${rank + 1} 名 · ${esc(row.name)}</h3>` +
       row.lines.map(l => `<div class="r${l[2] ? ' ' + l[2] : ''}"><span>${esc(l[0])}</span><span>${l[1] ? '+' + l[1] : 0}</span></div>`).join('') +
-      `<div class="r"><span>装备件数</span><span>${row.gear}</span></div><div class="r total"><span>合计</span><span><span class="pts-num" data-n="${row.pts}">${row.pts}</span> ${esc(T.currency)}</span></div></div>`;
+      `<div class="r total"><span>合计</span><span><span class="pts-num" data-n="${row.pts}">${row.pts}</span> ${esc(T.currency)}</span></div>` +
+      // 合计下面单独一组「统计」：只是件数和次数，不算分
+      `<div class="slip-stats"><div class="r"><span>装备件数</span><span>${row.gear} 件</span></div>` +
+      (row.kills ? `<div class="r"><span>共计打倒头目</span><span>${row.kills.bosses} 只</span></div><div class="r"><span>共计打倒${esc(T.king || '鲑鱼之王')}</span><span>${row.kills.king} 次</span></div>` : '') +
+      `</div></div>`;
   }
 
-  root.Board = { esc, avatar, abbr, icon, fish, cost, card, net, boss, belt, short, lack, lackText, slip };
+  // 手柄上「怎么玩」面板里的简短规则（完整规则在 README）
+  function rules(G) {
+    const N = G.FISH_NAME || {};
+    return `<ul class="rules">
+      <li><b>每回合做一件事</b>：<b>捞网</b>拿走一张网的 3 条鱼；<b>收购</b>传送带或后备箱里的装备；<b>预留</b>一件装备放进后备箱（最多 2 件），顺手拿 1 条鱼；或者付鱼<b>讨伐头目</b>。</li>
+      <li><b>装备</b>永久算 1 条鱼（手柄上的 +N），装备越多买东西越便宜。装备和头目都带分数，头目越早打分越高。</li>
+      <li><b>传送带</b>每次有人行动就转一格。最后 3 格是清仓特价（少付 1 条），转过头就退回商会。</li>
+      <li><b>${esc(N.egg || '金蛋')}</b>能当任何一种鱼用，但 3 回合没用掉会孵化成一条鲑鱼。手里最多 ${G.HAND} 条鱼。</li>
+      <li><b>一波</b>：有人到 ${G.WIN} 分，或打倒${esc((G.BOSS_NAME || {}).king || '鲑鱼之王')}（有人到 ${G.KING_AT} 分才出现），打完这一轮就收工。一共 ${G.WAVES} 波，累计分最高的赢。</li>
+      <li>每波的先手，第一轮只能捞网。</li>
+    </ul><p class="center"><a href="https://github.com/rios-kitchen/grizz-black-market#规则" target="_blank" rel="noopener">完整规则说明</a></p>`;
+  }
+
+  root.Board = { esc, avatar, abbr, icon, fish, cost, card, net, boss, belt, short, lack, lackText, slip, rules };
 })(window);
