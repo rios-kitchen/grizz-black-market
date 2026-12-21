@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>熊先生黑市 · 观战屏</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik+Mono+One&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=74">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+</head>
+<body>
+<div id="screen"></div>
+
+<div class="overlay" id="ovJoin">
+  <div class="card watch-join">
+    <div class="logo" data-title>熊先生黑市<small>观战屏 · 只看不玩</small></div>
+    <p class="muted">输入主屏幕上的房间码，这里就会显示和主屏幕一样的画面。</p>
+    <p><input id="inCode" placeholder="房间码" maxlength="4" style="width:100%;text-transform:uppercase;font-family:var(--num);font-size:30px;letter-spacing:8px;text-align:center"></p>
+    <button class="primary" id="btnWatch" style="width:100%;font-size:22px">开始观战</button>
+    <p class="muted" id="joinMsg"></p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="ovWait"><div class="card" id="ovWaitBody"></div></div>
+<div class="overlay hidden" id="ovEnd"><div class="card" id="ovEndBody"></div></div>
+
+<script src="assets/skin.js?v=74"></script>
+<script src="assets/weapons.js?v=74"></script>
+<script src="js/game.js?v=74"></script>
+<script src="js/net.js?v=74"></script>
+<script src="js/render.js?v=74"></script>
+<script src="js/screen.js?v=74"></script>
+<script src="js/watch.js?v=74"></script>
+</body>
+</html>

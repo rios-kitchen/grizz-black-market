@@ -1,4 +1,4 @@
-/* 熊先生黑市 — 主屏幕：运行规则、收发消息、画公共画面、替电脑玩家行动 */
+/* 熊先生黑市 — 主屏幕：运行规则、收发消息、替电脑玩家行动；棋盘画面在 screen.js */
 (function () {
   'use strict';
   const G = Grizz, B = Board, $ = (id) => document.getElementById(id);
@@ -6,15 +6,13 @@
   document.title = T.title + ' · 主屏幕';
   document.querySelectorAll('[data-title]').forEach(e => { e.firstChild.textContent = T.title; });
   if ($('subT')) $('subT').textContent = T.subtitle;
-  if ($('legendTip')) $('legendTip').innerHTML = `彩色框中的数字＝持有的鱼，+N＝装备抵扣（永久少付几条），${B.icon('hourglass', 14)}N＝金蛋还能用几回合`;
-  $('sGoal').innerHTML = `<span class="pts-num" data-n="${G.WIN}">${G.WIN}</span> 分`;
+  const screen = Screen.create($('screen'), { quit: true });
 
   let state = G.createGame();
-  let code = null, netStatus = null, botTimer = null, reportTimer = null, lastLogLen = 0;
-  const clients = new Map(); // connId -> { cid, name }
+  let code = null, netStatus = null, botTimer = null;
+  const clients = new Map(); // connId -> { cid, name }；观战屏是 { cid: null, watch: true }
   const BOT_NAMES = ['小姬', '一号', '二号', '三号', '曼曼', '鬼福'];
   const BOT_DELAY = 2600; // 电脑玩家想一会儿再动，大家来得及看清上一步
-  const REPORT_MS = 5000; // 动态提示框停留时间
 
   // ---------- 联网 ----------
   const net = Net.host({
@@ -31,6 +29,9 @@
           if (state.players.length >= 6) net.send(id, { t: 'error', text: '人满了（最多 6 人）' });
           else G.addPlayer(state, m.cid, uniqueName(name), kind);
         }
+        update();
+      } else if (m.t === 'watch') { // 观战屏：只收画面，不报名
+        clients.set(id, { cid: null, watch: true });
         update();
       } else if (m.t === 'act') {
         const c = clients.get(id); if (!c) return;
@@ -51,9 +52,10 @@
   const online = (pid) => [...clients.values()].some(c => c.cid === pid);
 
   function sendAll() {
+    const on = state.players.filter(p => online(p.id)).map(p => p.id); // 谁连着：观战屏和手机上的记分板要标「掉线」
     for (const [id, c] of clients) {
       const isPlayer = state.players.some(p => p.id === c.cid);
-      net.send(id, { t: 'state', me: isPlayer ? c.cid : null, view: G.viewFor(state, isPlayer ? c.cid : null), code });
+      net.send(id, { t: 'state', me: isPlayer ? c.cid : null, view: G.viewFor(state, isPlayer ? c.cid : null), code, online: on });
     }
   }
   function update() { sendAll(); renderAll(); scheduleBot(); }
@@ -76,7 +78,7 @@
   $('btnBotDel').onclick = () => { const b = state.players.filter(p => p.bot).pop(); if (b) { G.removePlayer(state, b.id); update(); } };
 
   // ---------- 流程 ----------
-  $('btnStart').onclick = () => { if (G.startGame(state)) { lastLogLen = 0; update(); } };
+  $('btnStart').onclick = () => { if (G.startGame(state)) { screen.resetLog(); update(); } };
   // keepAll：再开一局时连暂时掉线的人（比如手机锁屏了）也留着，他们重新连上会自动回到这一局；回大厅时只留在线的人
   function freshGame(keepAll) {
     const old = state.players;
@@ -88,8 +90,8 @@
   $('btnJoinSelf2').onclick = joinSelf; // 对局中加入只能当观众，所以只在大厅里放「我也要玩」
 
   // ---------- 渲染 ----------
-  function joinUrl() {
-    const u = new URL('play.html', location.href); u.search = ''; u.hash = '';
+  function joinUrl(page) {
+    const u = new URL(page || 'play.html', location.href); u.search = ''; u.hash = '';
     u.searchParams.set('room', code || '');
     if (Net.LOCAL) u.searchParams.set('local', '1');
     return u.toString();
@@ -112,6 +114,8 @@
     else if (location.protocol === 'file:') $('lWarn').textContent = '现在是直接打开的本地文件，朋友没法用这个链接；用 GitHub Pages 网址打开。';
     if (code && qrFor !== code && window.QRCode) { $('qr').innerHTML = ''; new QRCode($('qr'), { text: joinUrl(), width: 170, height: 170 }); qrFor = code; }
     if (!window.QRCode) $('qr').classList.add('hidden');
+    const watchers = [...clients.values()].filter(c => c.watch).length;
+    $('lWatch').innerHTML = code ? `不方便共享屏幕？其他人在电脑或平板上打开观战屏，就能看到这块主屏幕：<br><a href="${esc(joinUrl('watch.html'))}" target="_blank">${esc(joinUrl('watch.html'))}</a>${watchers ? `<br>正在观战：${watchers} 个屏幕` : ''}` : '';
     $('lCount').textContent = state.players.length;
     $('lPlayers').innerHTML = state.players.map(prowLobby).join('') || '<div class="muted">等人加入……一个人玩就点「我也要玩」，再加几个电脑玩家。</div>';
     $('btnStart').disabled = state.players.length < 2;
@@ -119,87 +123,25 @@
     $('btnBotDel').disabled = !state.players.some(p => p.bot);
     renderNet();
   }
-  function scoreRow(p, v) {
-    const turn = v.turn === p.id;
-    const disc = G.FISH.map(f => `<span class="dc" style="--fc:${G.FISH_COLOR[f]}" title="${esc(G.FISH_NAME[f])}：手里 ${p.fish[f]} 条，装备抵扣 ${p.disc[f]}">${B.fish(f, 24)}<b>${p.fish[f]}</b>${p.disc[f] ? `<i>+${p.disc[f]}</i>` : ''}</span>`).join('');
-    return `<div class="srow${turn ? ' now' : ''}">
-      <div class="s-head">${B.avatar(p.kind, p.color, 38, p.name)}<span class="nm">${esc(p.name)}${p.bot ? ' <small>电脑</small>' : online(p.id) ? '' : ' <small>掉线</small>'}<span class="s-tot">累计 <b>${p.total}</b>${p.cooler.length ? ` · 后备箱 ${p.cooler.length}` : ''}</span></span><span class="s-pts pts-num" data-n="${p.pts}">${p.pts}</span></div>
-      <div class="s-disc">${disc}<span class="dc egg" title="金蛋：再过几回合孵化">${B.fish('egg', 24)}<b>${p.fish.egg}</b>${p.eggLeft && p.eggLeft.length ? ((n) => `<i class="hatch${n <= 1 ? ' last' : ''}">${B.icon('hourglass', 12)}${n}</i>`)(Math.max(1, Math.min(...p.eggLeft))) : ''}</span></div>
-    </div>`;
-  }
-  // 动态提示框：显示最近 3 条，最新的一条高亮，停留 5 秒
-  function showReport() {
-    const recent = state.log.slice(-3).map(l => l.text);
-    if (!recent.length) return;
-    const el = $('report');
-    el.innerHTML = recent.map((t, i) => `<div class="${i === recent.length - 1 ? 'new' : 'old'}">${esc(t)}</div>`).join('');
-    el.classList.remove('hidden');
-    clearTimeout(reportTimer); reportTimer = setTimeout(() => el.classList.add('hidden'), REPORT_MS);
-  }
   function renderAll() {
-    $('sCode').textContent = code || '----';
     $('ovLobby').classList.toggle('hidden', state.phase !== 'lobby');
     $('ovEnd').classList.toggle('hidden', state.phase !== 'end' && state.phase !== 'waveEnd');
     if (state.phase === 'lobby') { renderLobby(); return; }
     const v = G.viewFor(state);
-    $('sWave').textContent = `${v.wave}/${v.waves}`;
-    $('sRound').textContent = v.lastRound ? '最后一轮' : v.round;
-    $('sBag').textContent = v.bag;
-    const tp = v.players.find(p => p.id === v.turn);
-    $('sTurn').innerHTML = tp ? `${B.avatar(tp.kind, tp.color, 54, tp.name)}<span><small>轮到</small><b>${esc(tp.name)}</b></span>` : '';
-    B.belt($('belt'), v);
-    $('nets').innerHTML = v.nets.map((n, i) => B.net(n, i, { size: v.nets.length > 3 ? 68 : 80 })).join('');
-    $('bosses').innerHTML = v.bosses.map(b => B.boss(b)).join('') +
-      (v.king.active ? B.boss({ id: 'king', name: v.king.name, cost: v.king.cost, by: v.king.by ? [v.king.by] : [], pts: v.king.pts, next: v.king.by ? null : v.king.pts })
-        : `<div class="boss-c locked"><div class="b-name">${esc(v.king.name)}</div><small>有人到 ${G.KING_AT} 分才出现</small></div>`);
-    $('plist').innerHTML = v.players.map(p => scoreRow(p, v)).join('');
-    $('log').innerHTML = v.log.slice().reverse().map(l => `<div class="${l.big ? 'big' : ''}">${esc(l.text)}</div>`).join('');
-    // 新日志弹出来
-    const n = state.logCount || 0;
-    if (n !== lastLogLen || state.phase !== 'play') showReport();
-    lastLogLen = n;
+    screen.render(v, { code, online });
     if (state.phase === 'end') renderEnd(v);
     if (state.phase === 'waveEnd') renderWaveEnd(v);
-    fitStage();
   }
-  // 主屏幕内容先按固定的设计宽度排版，再整体缩放到刚好放进窗口（像电视画面），不用滚动就能看到渔网和头目
-  // 排版宽度跟着窗口的宽高比走：窗口偏窄偏高时排得窄一些再放大，让棋盘尽量占满屏幕
-  const DESIGN_MIN = 760, DESIGN_MAX = 1100;
-  function fitStage() {
-    const fit = $('stageFit'), box = fit.parentElement;
-    const W = box.clientWidth, H = box.clientHeight;
-    if (W < 50 || H < 50) return; // 标签页在后台时量不准，等回到前台再算
-    let D = 1000, z = 1;
-    for (let k = 0; k < 3; k++) { // 量一下这个宽度下内容多高，按宽高比调整宽度，重复几次就稳定了
-      fit.style.width = D + 'px'; fit.style.zoom = 1;
-      const h = fit.scrollHeight;
-      z = Math.min(1.6, W / D, H / h);
-      const next = Math.round(Math.max(DESIGN_MIN, Math.min(DESIGN_MAX, W * h / H)));
-      if (Math.abs(next - D) < 10) break;
-      D = next;
-    }
-    fit.style.width = D + 'px'; fit.style.zoom = 1;
-    z = Math.min(1.6, W / D, H / fit.scrollHeight);
-    fit.style.zoom = (Math.floor(z * 100) / 100).toString();
-  }
-  window.addEventListener('resize', () => { if (state.phase !== 'lobby') fitStage(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && state.phase !== 'lobby') fitStage(); });
   function renderEnd(v) {
-    const r = v.result;
-    const win = r.winners.map(id => v.players.find(p => p.id === id).name).join('、');
-    $('ovEndBody').innerHTML = `<div class="banner">${v.waves} 波全部收工！${esc(win)} 赢了</div>` +
-      '<div class="slips">' + r.rows.map((row, i) => B.slip(row, i, T, '三波合计')).join('') + '</div>' +
+    $('ovEndBody').innerHTML = Screen.endHtml(v) +
       '<div class="row"><button class="primary" id="btnAgain" style="font-size:22px">再开一局</button><button class="ghost" id="btnLobby">回大厅（换人）</button></div>';
-    $('btnAgain').onclick = () => { freshGame(true); G.startGame(state); lastLogLen = 0; update(); }; // 直接用这批人开下一局，不回大厅
+    $('btnAgain').onclick = () => { freshGame(true); G.startGame(state); screen.resetLog(); update(); }; // 直接用这批人开下一局，不回大厅
     $('btnLobby').onclick = () => { freshGame(); update(); };
   }
   // 一波结束：看累计排名，主机点按钮开下一波（先后顺序按累计分重新排）
   function renderWaveEnd(v) {
-    const r = v.waveResult, next = r.wave + 1;
-    $('ovEndBody').innerHTML = `<div class="banner">第 ${r.wave} 波收工！</div>` +
-      `<p class="center muted">下一波：还没当过先手的人里累计分最低的先手，其余按累计分从低到高排。</p>` +
-      '<div class="slips">' + r.rows.map((row, i) => B.slip(row, i, T, `第 ${r.wave} 波`)).join('') + '</div>' +
-      `<div class="row"><button class="primary" id="btnNext" style="font-size:22px">开始第 ${next} 波</button></div>`;
+    $('ovEndBody').innerHTML = Screen.endHtml(v) +
+      `<div class="row"><button class="primary" id="btnNext" style="font-size:22px">开始第 ${v.waveResult.wave + 1} 波</button></div>`;
     $('btnNext').onclick = () => { if (G.nextWave(state)) update(); };
   }
   // 刷新主屏幕会让对局消失：先确认

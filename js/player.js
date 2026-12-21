@@ -12,6 +12,7 @@
   document.title = T.title + ' · 手柄';
   document.querySelectorAll('[data-title]').forEach(e => { e.firstChild.textContent = T.title; });
   let conn = null, view = null, me = null, sel = null, lastTurn = null, give = {}, msg = '', tab = 'belt';
+  let online = new Set(), sheetOpen = false;
 
   $('inCode').value = (params.get('room') || store.get('grizz-room', true) || '').toUpperCase();
   $('inName').value = store.get('grizz-name') || '';
@@ -50,7 +51,7 @@
 
   function onState(m) {
     const first = !view;
-    view = m.view; me = m.me;
+    view = m.view; me = m.me; online = new Set(m.online || []);
     if (view.turn !== lastTurn) {
       if (view.turn === me || (sel && sel.reserve)) sel = null; // 轮到自己时重新选；别人行动时保留预览
       give = {}; msg = '';
@@ -60,6 +61,27 @@
     if (view.must && view.turn === me) sel = null;
     if (first) { $('joinBox').classList.add('hidden'); $('game').classList.remove('hidden'); }
     render();
+  }
+
+  // ---------- 全场面板 ----------
+  function openSheet() { sheetOpen = true; renderSheet(); }
+  function closeSheet() { sheetOpen = false; $('sheet').classList.add('hidden'); }
+  $('sheetClose').onclick = closeSheet;
+  $('sheet').onclick = (e) => { if (e.target === $('sheet')) closeSheet(); }; // 点面板外面的暗处也能关
+  function renderSheet() {
+    if (!sheetOpen || !view) return;
+    const v = view;
+    let body = '';
+    if (v.phase === 'play') {
+      $('sheetTitle').textContent = `全场 · 第 ${v.wave}/${v.waves} 波 · ${v.lastRound ? '最后一轮' : `第 ${v.round} 轮`}`;
+      body = `<p class="muted tip">${Screen.legend()}</p><div class="plist">${v.players.map(p => Screen.scoreRow(p, v, (id) => online.has(id))).join('')}</div>` +
+        `<h3>行动记录</h3><div class="logbox">${Screen.logHtml(v)}</div>`;
+    } else if (v.phase === 'waveEnd' || v.phase === 'end') {
+      $('sheetTitle').textContent = '所有人的小票';
+      body = `<div class="sheet-end">${Screen.endHtml(v)}</div>`;
+    } else { closeSheet(); return; }
+    $('sheetBody').innerHTML = body;
+    $('sheet').classList.remove('hidden');
   }
   const myself = () => view && view.players.find(p => p.id === me);
   // 金蛋角标：最旧的那个还能用几回合（包括正在进行的这回合），只剩 1 回合时变红
@@ -77,6 +99,7 @@
   function render() {
     const root = $('game');
     if (!view) return;
+    renderSheet();
     const p = myself();
     if (view.phase === 'lobby') {
       root.innerHTML = `<div class="card center"><div class="logo" style="font-size:30px">${esc(T.title)}</div><p><span class="sticker">已报名</span></p><p>等主机开张……</p>
@@ -86,17 +109,20 @@
     if (view.phase === 'waveEnd') {
       const r = view.waveResult, row = r.rows.findIndex(x => x.id === me);
       root.innerHTML = `<div class="end-phone"><div class="banner" style="font-size:34px">第 ${r.wave} 波收工</div>
-        ${row >= 0 ? B.slip(r.rows[row], row, T, `第 ${r.wave} 波`) : ''}<p class="muted center">等主机开第 ${r.wave + 1} 波（累计分低的先行动）</p></div>`;
+        ${row >= 0 ? B.slip(r.rows[row], row, T, `第 ${r.wave} 波`) : ''}<button class="ghost" data-all>看所有人的小票</button><p class="muted center">等主机开第 ${r.wave + 1} 波（累计分低的先行动）</p></div>`;
+      root.querySelector('[data-all]').onclick = openSheet;
       return;
     }
     if (view.phase === 'end') {
       const r = view.result, row = r.rows.findIndex(x => x.id === me);
       const won = r.winners.includes(me);
       root.innerHTML = `<div class="end-phone"><div class="banner${won ? '' : ' bad'}" style="font-size:34px">${won ? '你赢了！' : '收工'}</div>
-        ${row >= 0 ? B.slip(r.rows[row], row, T, '三波合计') : ''}<p class="muted center">等主机点「再开一局」</p></div>`;
+        ${row >= 0 ? B.slip(r.rows[row], row, T, '三波合计') : ''}<button class="ghost" data-all>看所有人的小票</button><p class="muted center">等主机点「再开一局」</p></div>`;
+      root.querySelector('[data-all]').onclick = openSheet;
       return;
     }
-    if (!p) { root.innerHTML = '<div class="card">本局已经开始了，你现在是观众。下一局开张前再加入。</div>'; return; }
+    if (!p) { const w = new URL('watch.html', location.href); w.search = ''; w.searchParams.set('room', $('inCode').value.trim().toUpperCase()); if (Net.LOCAL) w.searchParams.set('local', '1');
+      root.innerHTML = `<div class="card">本局已经开始了，你现在是观众。下一局开张前再加入。<p><a href="${esc(w.toString())}"><button class="ghost" style="width:100%">打开观战屏看全场</button></a></p></div>`; return; }
     const myTurn = view.turn === me;
     const tp = view.players.find(q => q.id === view.turn);
     const held = G.FISH.reduce((t, f) => t + p.fish[f], 0) + p.fish.egg;
@@ -105,7 +131,7 @@
       <div class="w-fish">${G.FISH.map(f => `<div class="wf" style="--fc:${G.FISH_COLOR[f]}">${B.fish(f, 56)}<b>${p.fish[f]}</b>${p.disc[f] ? `<small title="装备永久折扣">+${p.disc[f]}</small>` : ''}</div>`).join('')}
         <div class="wf egg" style="--fc:${G.FISH_COLOR.egg}">${B.fish('egg', 56)}<b>${p.fish.egg}</b>${eggBadge(p)}</div></div>
       <div class="w-line"><span class="w-st">${myTurn ? '轮到你了！' : `等 ${esc(tp ? tp.name : '')} 行动……`}${view.lastRound ? ' · 最后一轮' : ''}<small class="w-wave">第 ${view.wave}/${view.waves} 波 · 累计 ${p.total} 分</small></span>
-        <span class="w-held${held >= G.HAND - 2 ? ' warn' : ''}">手里 ${held}/${G.HAND}</span><span class="w-pts"><span class="pts-num" data-n="${p.pts}">${p.pts}</span><small>/${view.win} 分</small></span></div>
+        <span class="w-held${held >= G.HAND - 2 ? ' warn' : ''}">手里 ${held}/${G.HAND}</span><span class="w-pts"><span class="pts-num" data-n="${p.pts}">${p.pts}</span><small>/${view.win} 分</small></span><button class="w-all" data-all title="看所有人的鱼、分数和行动记录">全场</button></div>
     </div>`;
     if (myTurn && view.must && view.must.type === 'discard') { root.innerHTML = wallet + discardUI(p); bindDiscard(p); return; }
     // 传送带每次都会转：按装备 id 找回它现在在第几格，转走了就取消选择
@@ -139,6 +165,7 @@
           : `<p class="muted tip">${esc(view.king.name)}：${view.king.by ? '已经被打倒了' : `有人到 ${G.KING_AT} 分才出现`}</p>`);
     }
     root.innerHTML = wallet + tabs + `<div class="card list">${list}</div>` + actionBar(p, o);
+    root.querySelectorAll('[data-all]').forEach(el => el.onclick = openSheet);
     root.querySelectorAll('[data-tab]').forEach(el => el.onclick = () => { tab = el.dataset.tab; if (sel && sel.reserve && tab !== 'net') sel.reserve = false; render(); });
     root.querySelectorAll('[data-belt]').forEach(el => el.onclick = () => { const i = +el.dataset.belt; sel = { type: 'belt', i, id: view.belt[i].id }; msg = ''; render(); });
     root.querySelectorAll('[data-net]').forEach(el => el.onclick = (ev) => {

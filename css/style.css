@@ -375,3 +375,21 @@ a { color: var(--lime); }
 .wf small.hatch .ico { margin-left: -2px; }
 .belt-end .ico { vertical-align: -0.25em; }
 .tab .ico-crown { vertical-align: -0.2em; }
+
+/* 观战屏 */
+.watch-tip { font-size: 13px; color: var(--muted); margin-top: 10px; word-break: break-all; }
+.watch-tip a { color: var(--cyan); }
+.overlay > .card.watch-join, #ovWait > .card { max-width: 520px; }
+
+/* 手机：全场面板（从下往上盖住大半屏，可以关掉） */
+.w-all { flex: none; font-size: 14px; padding: 6px 10px; background: var(--cyan); color: var(--line); box-shadow: 0 0 0 2px #fff, 2px 3px 0 2px rgba(6, 3, 14, .5); transform: rotate(-2deg); }
+.sheet { position: fixed; inset: 0; z-index: 60; background: rgba(8, 5, 16, .75); display: flex; align-items: flex-end; justify-content: center; }
+.sheet-card { width: 100%; max-width: 560px; max-height: 88vh; display: flex; flex-direction: column; background: var(--halftone), var(--panel); border: 3px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0; box-shadow: 0 0 0 3px #fff; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 2px dashed rgba(255, 255, 255, .25); font-family: var(--title); font-size: 18px; }
+.sheet-head button { padding: 6px 14px; font-size: 15px; }
+.sheet-body { overflow: auto; padding: 12px 14px 22px; display: flex; flex-direction: column; gap: 10px; }
+.sheet-body .logbox { flex: none; max-height: none; overflow: visible; }
+.sheet-body h3 { margin-top: 6px; }
+.sheet-end .banner { font-size: 26px; }
+.sheet-end .slips { grid-template-columns: 1fr; gap: 16px; margin: 10px 4px; }
+.end-phone > button[data-all] { width: 100%; max-width: 340px; }

@@ -428,7 +428,7 @@
       wave: s.wave || 0, waves: WAVES, firstMove: s.phase === 'play' && firstMove(s), waveResult: s.waveResult || null,
       players: s.players.map(p => ({ id: p.id, name: p.name, kind: p.kind, color: p.color, bot: p.bot,
         pts: p.pts || 0, eggLeft: (p.eggAge || []).map(a => HATCH - a), total: (p.total || 0) + (s.phase === 'play' ? p.pts || 0 : 0), fish: p.fish, disc: p.gear ? discounts(p) : null, gear: (p.gear || []).map(c => c.id), cooler: p.cooler || [] })),
-      turn: s.phase === 'play' ? cur(s).id : null, must: s.must, log: s.log.slice(-30), lastLog: s.lastLog || '', result: s.result,
+      turn: s.phase === 'play' ? cur(s).id : null, must: s.must, log: s.log.slice(-30), logCount: s.logCount || 0, lastLog: s.lastLog || '', result: s.result,
     };
     if (s.phase !== 'lobby') {
       v.belt = s.belt.map((c, i) => c ? Object.assign({}, c, { price: priceAt(c, i), sale: i >= SALE_FROM }) : null);
