@@ -543,16 +543,11 @@ details.more > p { margin-top: 10px; }
 .nw { white-space: nowrap; }
 
 /* ---------- 第二轮设计修改 ---------- */
-/* F9：电脑大屏的记分板放大，坐远一点也看得清（平板和手机横屏保持原来的紧凑排版） */
+/* 电脑大屏：右栏稍宽，顶栏收紧一点，「结束本局」图标放得进一行 */
 @media (min-width: 1181px) and (min-aspect-ratio: 1/1) {
   .host.market { grid-template-columns: minmax(0, 1fr) 380px; }
   .stage-fit .topbar .stat { min-width: 82px; padding: 6px 12px; }
   .stage-fit .topbar { column-gap: 8px; }
-  .market .s-disc .fish { width: 30px; height: 30px; }
-  .market .s-disc .dc b { font-size: 20px; }
-  .market .s-disc .dc i { font-size: 14px; padding: 0 4px; }
-  .market .s-disc .dc i.hatch { font-size: 13px; line-height: 17px; top: -11px; }
-  .market .s-disc { gap: 5px; }
 }
 /* F12：键盘选中列表行时的焦点框；渔网里每条鱼下面一小块和钱包同色的色条 */
 .li:focus-visible, .tab:focus-visible, button:focus-visible, a.btn:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
