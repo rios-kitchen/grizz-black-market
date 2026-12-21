@@ -1,4 +1,4 @@
-# 熊先生黑市 v0.6
+# 熊先生黑市 v1.0
 
 以任天堂《斯普拉遁》（Splatoon）的打工模式为题材的同人收鱼桌游，2–6 人，朋友间自娱自乐用，**非官方、非商业**。主机把主屏幕共享到 Discord，其他人用手机或电脑浏览器当手柄，不用注册账号。人不够可以加电脑玩家。
 
@@ -65,10 +65,10 @@
 - 图片放进 `assets/img/`（透明背景 PNG/WebP 最好），在 `images` 里填路径，刷新页面即可。
 
 ## 文件
-- `index.html` 入口 · `host.html` 主屏幕 · `play.html` 手柄
+- `index.html` 入口 · `host.html` 主屏幕 · `play.html` 手柄 · `watch.html` 观战屏
 - `assets/skin.js` 名字和贴纸配置
 - `js/game.js` 全部规则、装备卡表和电脑玩家（想调平衡改这里，装备在 `TEMPLATES`）
-- `js/net.js` 联网 · `js/render.js` 头像、装备卡、渔网、头目、传送带 · `js/host.js` / `js/player.js` 界面
+- `js/net.js` 联网 · `js/render.js` 头像、装备卡、渔网、头目、传送带 · `js/screen.js` 主屏幕画面（主机页和观战页共用） · `js/host.js` / `js/player.js` / `js/watch.js` 界面
 - `test/sim.js` 用 node 跑的电脑对局测试：`node test/sim.js 300`
 
 ## 版权声明

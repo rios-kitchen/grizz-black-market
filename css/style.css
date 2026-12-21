@@ -393,3 +393,7 @@ a { color: var(--lime); }
 .sheet-end .banner { font-size: 26px; }
 .sheet-end .slips { grid-template-columns: 1fr; gap: 16px; margin: 10px 4px; }
 .end-phone > button[data-all] { width: 100%; max-width: 340px; }
+
+/* 首页底部：规则说明链接和版本号 */
+.landing-foot { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0 20px; font-size: 14px; color: var(--muted); text-align: center; }
+.landing-foot a { color: var(--cyan); font-family: var(--title); font-size: 17px; text-decoration: underline; text-underline-offset: 3px; }
