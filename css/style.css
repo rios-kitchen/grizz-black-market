@@ -476,15 +476,15 @@ a { color: var(--lime); }
   .market .report .new { font-size: 20px; }
 }
 
-/* 手柄：顶部短暂叠加的单条行动提示（和主屏幕的黄色提示框同一种样子，小一号） */
-.act-toast { position: fixed; z-index: 70; top: 8px; left: 50%; width: min(540px, calc(100% - 20px)); transform: translateX(-50%) rotate(-1deg);
+/* 手柄：叠在底部操作条上短暂显示的单条行动提示（和主屏幕的黄色提示框同一种样子，小一号） */
+.act-toast { position: fixed; z-index: 70; bottom: 10px; left: 50%; width: min(540px, calc(100% - 16px)); display: flex; align-items: center; justify-content: center; transform: translateX(-50%) rotate(-1deg);
   background: var(--yellow); color: var(--line); border: 3px solid var(--line); border-radius: 14px; box-shadow: 0 0 0 3px #fff, 3px 5px 0 3px rgba(6, 3, 14, .55);
   padding: 10px 14px; font-family: var(--title); font-size: 17px; line-height: 1.35; text-align: center; cursor: pointer; }
 .act-toast.big { background: var(--lime); }
 .act-toast.in { animation: act-in .25s cubic-bezier(.3, 1.4, .5, 1); }
 .act-toast.out { animation: act-out .25s ease-in forwards; }
-@keyframes act-in { from { transform: translate(-50%, -140%) rotate(-1deg); } }
-@keyframes act-out { to { transform: translate(-50%, -140%) rotate(-1deg); opacity: 0; } }
+@keyframes act-in { from { transform: translate(-50%, 40%) rotate(-1deg); opacity: 0; } }
+@keyframes act-out { to { transform: translate(-50%, 40%) rotate(-1deg); opacity: 0; } }
 
 /* 主屏幕、观战屏：传送带两端和「渔网 / 讨伐头目 / 打工仔」标题放大（方案 B） */
 .market .belt-end { font-size: 23px; }
@@ -541,3 +541,47 @@ details.more > p { margin-top: 10px; }
 @keyframes rot-hint { 0%, 30% { transform: rotate(0); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
 @media (prefers-reduced-motion: reduce) { .rotate-tip svg { animation: none; } }
 .nw { white-space: nowrap; }
+
+/* ---------- 第二轮设计修改 ---------- */
+/* F9：电脑大屏的记分板放大，坐远一点也看得清（平板和手机横屏保持原来的紧凑排版） */
+@media (min-width: 1181px) and (min-aspect-ratio: 1/1) {
+  .host.market { grid-template-columns: minmax(0, 1fr) 380px; }
+  .stage-fit .topbar .stat { min-width: 82px; padding: 6px 12px; }
+  .stage-fit .topbar { column-gap: 8px; }
+  .market .s-disc .fish { width: 30px; height: 30px; }
+  .market .s-disc .dc b { font-size: 20px; }
+  .market .s-disc .dc i { font-size: 14px; padding: 0 4px; }
+  .market .s-disc .dc i.hatch { font-size: 13px; line-height: 17px; top: -11px; }
+  .market .s-disc { gap: 5px; }
+}
+/* F12：键盘选中列表行时的焦点框；渔网里每条鱼下面一小块和钱包同色的色条 */
+.li:focus-visible, .tab:focus-visible, button:focus-visible, a.btn:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+.net-li .nf { position: relative; padding-bottom: 7px; }
+.net-li .nf::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 0; height: 6px; border-radius: 3px; background: var(--fc); border: 1.5px solid var(--line); }
+/* F13：手柄状态单独一行，按钮至少 44px 高，小字放大 */
+.w-status { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-top: 8px; font-family: var(--title); }
+.w-status .w-st { flex: 0 1 auto; }
+.w-status .w-wave { display: inline; font-size: 13px; color: var(--muted); }
+.w-line { justify-content: flex-end; margin-top: 6px; }
+.w-line .w-held { margin-right: auto; }
+.tab, .w-all, .w-snd { min-height: 44px; }
+.w-all { padding: 6px 14px; }
+.w-snd { padding: 5px 12px; }
+.li-sub { font-size: 14px; }
+.wallet .w-wave, .tip { font-size: 14px; }
+/* F17：「结束本局」挪到顶栏最右边，只留退出图标（鼠标停上去显示「结束本局」），淡一点 */
+.quit-btn { display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--muted); border: 2px solid currentColor; box-shadow: none; transform: none; padding: 0; width: 40px; height: 40px; border-radius: 12px; }
+.quit-btn:hover:not(:disabled) { color: var(--text); transform: none; }
+.stage-fit .topbar > .quit-btn { order: 99; }
+/* F18：首页入口直接是链接，样式和按钮一样 */
+a.btn { display: block; text-align: center; text-decoration: none; font-family: var(--title); font-size: 18px; color: var(--line); background: var(--lime);
+  border: 3px solid var(--line); border-radius: 14px; padding: 10px 18px; box-shadow: var(--edge-sm); transform: rotate(-1deg); transition: transform .1s, box-shadow .1s; }
+a.btn:nth-of-type(2n) { transform: rotate(.8deg); }
+a.btn:hover { transform: rotate(0) scale(1.03); }
+a.btn:active { transform: translate(2px, 3px) rotate(0); box-shadow: 0 0 0 3px #fff, 1px 1px 0 3px rgba(6, 3, 14, .5); }
+a.btn.primary { background: var(--ink); color: #fff; }
+a.btn.ghost { background: var(--panel2); color: var(--text); }
+/* 对比度：橙色主按钮、玫红「退回商会」的白字加深色描边；果冻分数的描边加粗 */
+button.primary, a.btn.primary { text-shadow: -1.5px -1.5px 0 var(--line), 1.5px -1.5px 0 var(--line), -1.5px 1.5px 0 var(--line), 1.5px 1.5px 0 var(--line), 3px 3px 0 var(--line); }
+.belt-end.out { text-shadow: -1.5px -1.5px 0 var(--line), 1.5px -1.5px 0 var(--line), -1.5px 1.5px 0 var(--line), 1.5px 1.5px 0 var(--line); }
+.pts-num { filter: drop-shadow(0 3px 0 rgba(18, 11, 34, .55)) drop-shadow(0 0 2px rgba(18, 11, 34, .85)); }

@@ -16,8 +16,8 @@
       <div class="stat eggs"><small>目标</small><b><span class="pts-num" data-n="${G.WIN}">${G.WIN}</span> 分</b></div>
       <div class="stat"><small>鱼袋</small><b data-k="bag">-</b></div>
       <div class="stat"><small>房间码</small><b data-k="code">----</b></div>
-      ${quit ? '<button class="ghost quit-btn" id="btnQuit">结束本局</button>' : ''}
       <div class="turn-now" data-k="turn"></div>
+      ${quit ? '<button class="quit-btn" id="btnQuit" title="结束本局" aria-label="结束本局"><svg class="ico" viewBox="0 0 22 20" width="20" height="18" aria-hidden="true"><path d="M9 2 H3 V18 H9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10 H19 M15 6 L19 10 L15 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : ''}
     </div>
     <div data-k="belt"></div>
     <div class="market-row">

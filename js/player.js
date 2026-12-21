@@ -100,7 +100,8 @@
     if (first) { $('joinBox').classList.add('hidden'); $('game').classList.remove('hidden'); }
     // 有新的行动记录：顶部短暂叠加显示最新的那一条（刚连上时不弹旧记录）
     const n = view.logCount || 0;
-    if (!first && n !== lastLogCount && view.log.length) showAct(view.log[view.log.length - 1]);
+    // 只在对局中弹：波次结束、整场结束时页面上已经有大标题了
+    if (!first && n !== lastLogCount && view.log.length && view.phase === 'play') showAct(view.log[view.log.length - 1]);
     lastLogCount = n;
     render();
   }
@@ -111,11 +112,22 @@
     el.textContent = l.text;
     el.classList.toggle('big', !!l.big);
     el.classList.remove('hidden', 'out');
+    placeAct();
     void el.offsetWidth; el.classList.add('in'); // 重新触发滑入动画
     clearTimeout(actTimer);
     actTimer = setTimeout(() => { el.classList.remove('in'); el.classList.add('out'); actTimer = setTimeout(() => el.classList.add('hidden'), 250); }, ACT_MS);
   }
   $('actToast').onclick = () => { clearTimeout(actTimer); $('actToast').classList.add('hidden'); }; // 点一下就收起
+  // 行动提示叠在底部操作条（「还没轮到你……」那一栏）上面，不挡顶部的鱼数；点一下就收起，露出下面的按钮
+  function placeAct() {
+    requestAnimationFrame(() => {
+      const bar = document.querySelector('#game .actbar'), el = $('actToast');
+      if (!bar) { el.style.bottom = '10px'; el.style.minHeight = ''; return; }
+      const r = bar.getBoundingClientRect();
+      el.style.bottom = Math.max(0, window.innerHeight - r.bottom) + 'px';
+      el.style.minHeight = r.height + 'px'; // 和操作条一样高，正好盖住
+    });
+  }
 
   // ---------- 房主（手机开的房间） ----------
   function hostLobby() {
@@ -177,6 +189,14 @@
   $('rulesClose').onclick = () => $('rules').classList.add('hidden');
   $('rules').onclick = (e) => { if (e.target === $('rules')) $('rules').classList.add('hidden'); };
   document.addEventListener('click', (e) => { if (e.target.closest('[data-rules]')) openRules(); });
+  // 键盘：在列表行上按回车或空格＝点一下
+  $('game').addEventListener('keydown', (e) => {
+    const el = e.target.closest('[role="button"]');
+    if (!el || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault(); const id = [...el.attributes].find(a => a.name.startsWith('data-'));
+    el.click();
+    if (id) { const again = $('game').querySelector(`[${id.name}="${id.value}"]`); if (again) again.focus(); } // 重画后焦点留在同一行
+  });
   function openSheet() { sheetOpen = true; renderSheet(); }
   function closeSheet() { sheetOpen = false; $('sheet').classList.add('hidden'); }
   $('sheetClose').onclick = closeSheet;
@@ -249,8 +269,8 @@
     const wallet = `<div class="wallet${myTurn ? ' now' : ''}">
       <div class="w-fish">${G.FISH.map(f => `<div class="wf" style="--fc:${G.FISH_COLOR[f]}">${B.fish(f, 56)}<b>${p.fish[f]}</b>${p.disc[f] ? `<small title="装备永久折扣">+${p.disc[f]}</small>` : ''}</div>`).join('')}
         <div class="wf egg" style="--fc:${G.FISH_COLOR.egg}">${B.fish('egg', 56)}<b>${p.fish.egg}</b>${eggBadge(p)}</div></div>
-      <div class="w-line"><span class="w-st">${myTurn ? '轮到你了！' : `等 ${esc(tp ? tp.name : '')} 行动……`}${view.lastRound ? ' · 最后一轮' : ''}<small class="w-wave">第 ${view.wave}/${view.waves} 波${view.wave > 1 ? ` · 累计 ${p.total} 分` : ''}</small></span>
-        <span class="w-held${held >= G.HAND - 2 ? ' warn' : ''}">手里 ${held}/${G.HAND}</span><span class="w-pts"><small class="w-cap">本波</small><span class="pts-num" data-n="${p.pts}">${p.pts}</span><small>/${view.win} 分</small></span><button class="w-snd snd-btn" data-snd></button><button class="w-all" data-all title="看所有人的鱼、分数和行动记录">全场</button></div>
+      <div class="w-status"><span class="w-st">${myTurn ? '轮到你了！' : `等 ${esc(tp ? tp.name : '')} 行动……`}${view.lastRound ? ' · 最后一轮' : ''}</span><small class="w-wave">第 ${view.wave}/${view.waves} 波${view.wave > 1 ? ` · 累计 ${p.total} 分` : ''}</small></div>
+      <div class="w-line"><span class="w-held${held >= G.HAND - 2 ? ' warn' : ''}">手里 ${held}/${G.HAND}</span><span class="w-pts"><small class="w-cap">本波</small><span class="pts-num" data-n="${p.pts}">${p.pts}</span><small>/${view.win} 分</small></span><button class="w-snd snd-btn" data-snd></button><button class="w-all" data-all title="看所有人的鱼、分数和行动记录">全场</button></div>
     </div>`;
     if (myTurn && view.must && view.must.type === 'discard') { root.innerHTML = wallet + discardUI(p); bindDiscard(p); return; }
     // 传送带每次都会转：按装备 id 找回它现在在第几格，转走了就取消选择
@@ -265,7 +285,8 @@
     const tabs = `<div class="tabs" role="tablist">${TABS.map(([k, t]) => `<button class="tab${tab === k ? ' on' : ''}" role="tab" aria-selected="${tab === k}" data-tab="${k}">${t}${can[k] ? `<span class="tab-can" title="现在能做 ${can[k]} 件事">${can[k]}</span>` : ''}</button>`).join('')}</div>`;
     const status = (cost) => { const n = B.short(p, cost); return n ? `<span class="st bad">差 ${n}</span>` : '<span class="st ok">买得起</span>'; };
     const thumb = (c) => c.img ? `<img class="li-art" src="${esc(c.img)}" alt="" loading="lazy">` : '';
-    const gearRow = (c, attr, isSel, extra) => `<div class="li${isSel ? ' sel' : ''}${B.short(p, c.price || c.cost) ? '' : ' ok'}" ${attr}>
+    const btn = (isSel) => `role="button" tabindex="0" aria-pressed="${!!isSel}"`; // 列表行可以用键盘和读屏软件操作
+    const gearRow = (c, attr, isSel, extra) => `<div class="li${isSel ? ' sel' : ''}${B.short(p, c.price || c.cost) ? '' : ' ok'}" ${attr} ${btn(isSel)}>
       ${thumb(c)}<div class="li-main"><div class="li-name">${esc(c.name)}${c.pts ? `<span class="li-pts"><span class="pts-num" data-n="${c.pts}">${c.pts}</span>分</span>` : ''}${c.sale ? '<span class="li-sale">特价</span>' : ''}</div>
       <div class="li-sub">算 1 条 ${B.fish(c.kind, 28)}${esc(G.FISH_NAME[c.kind])} · ${B.cost(c.price || c.cost, p)}</div></div>${extra || ''}${status(c.price || c.cost)}</div>`;
     let list = '';
@@ -275,12 +296,12 @@
       list = `<p class="muted tip">从上到下是传送带第 1–8 格，第 8 格下一次就转走了。</p>` + list;
     } else if (tab === 'net') {
       const picking = sel && sel.type === 'belt' && sel.reserve;
-      list = (picking ? '<p class="tip pick-tip">预留时可以顺手拿 1 条鱼：点一条（也可以不拿）</p>' : '') + view.nets.map((n, i) => `<div class="li net-li${sel && sel.type === 'net' && sel.i === i ? ' sel' : ''}" data-net="${i}">
-        <span class="li-no">${i + 1}</span><div class="net-fish">${n.map((f, j) => `<span class="nf${picking && sel.net === i && sel.fish === j ? ' pick' : ''}" data-fish="${j}">${B.fish(f, 58)}</span>`).join('')}</div></div>`).join('');
+      list = (picking ? '<p class="tip pick-tip">预留时可以顺手拿 1 条鱼：点一条（也可以不拿）</p>' : '') + view.nets.map((n, i) => `<div class="li net-li${sel && sel.type === 'net' && sel.i === i ? ' sel' : ''}" data-net="${i}" ${btn(sel && sel.type === 'net' && sel.i === i)} aria-label="渔网 ${i + 1}：${n.map(f => esc(G.FISH_NAME[f])).join('、')}">
+        <span class="li-no">${i + 1}</span><div class="net-fish">${n.map((f, j) => `<span class="nf${picking && sel.net === i && sel.fish === j ? ' pick' : ''}" data-fish="${j}" style="--fc:${G.FISH_COLOR[f]}">${B.fish(f, 58)}</span>`).join('')}</div></div>`).join('');
     } else if (tab === 'cooler') {
       list = p.cooler.length ? p.cooler.map((c, i) => gearRow(c, `data-cooler="${i}"`, sel && sel.type === 'cooler' && sel.i === i)).join('') : '<p class="muted">后备箱是空的。在传送带上选一件装备点「预留」就能留着以后买。</p>';
     } else {
-      const bossRow = (b, attr, isSel, done) => `<div class="li${isSel ? ' sel' : ''}${done ? ' done' : B.short(p, b.cost) ? '' : ' ok'}" ${attr}>
+      const bossRow = (b, attr, isSel, done) => `<div class="li${isSel ? ' sel' : ''}${done ? ' done' : B.short(p, b.cost) ? '' : ' ok'}" ${attr} ${btn(isSel)}>
         ${B.fish(b.id, 44)}<div class="li-main"><div class="li-name">${esc(b.name)}<span class="li-pts"><span class="pts-num" data-n="+${b.next}">+${b.next}</span>分</span></div><div class="li-sub">${B.cost(b.cost, p)}</div></div>${done ? '<span class="st">打过了</span>' : status(b.cost)}</div>`;
       list = view.bosses.map((b, i) => bossRow(b, `data-boss="${i}"`, sel && sel.type === 'boss' && sel.i === i, b.by.includes(me))).join('') +
         (kingOpen ? bossRow({ id: 'king', name: view.king.name, cost: view.king.cost, next: view.king.pts }, 'data-king="1"', sel && sel.type === 'king', false)
@@ -300,6 +321,7 @@
     root.querySelectorAll('[data-boss]').forEach(el => el.onclick = () => { sel = { type: 'boss', i: +el.dataset.boss }; msg = ''; render(); });
     root.querySelectorAll('[data-king]').forEach(el => el.onclick = () => { sel = { type: 'king' }; msg = ''; render(); });
     bindBar(p, o);
+    if (!$('actToast').classList.contains('hidden')) placeAct();
   }
 
   // 底部固定的操作条：预览选中的东西、缺哪种鱼；轮到自己时才能执行（没轮到也能先预览）
