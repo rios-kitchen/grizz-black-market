@@ -101,11 +101,11 @@
     const egg = Math.min(gap, p.fish.egg);
     return { per, gap, egg, short: gap - egg };
   }
-  // 一句话说明缺口，带鱼的小图
+  // 一句话说明缺口，带鱼的小图；每种缺的鱼都是按钮，手柄上点一下跳到渔网（player.js 的 data-want）
   function lackText(p, c) {
     const l = lack(p, c);
     if (!l.gap) return '<span class="ok-t">买得起，手里的鱼就够</span>';
-    const list = l.per.map(([f, n]) => `<span class="lk">${fish(f, 30)}${esc(G.FISH_NAME[f])}×${n}</span>`).join('');
+    const list = l.per.map(([f, n]) => `<button type="button" class="lk" data-want="${f}" aria-label="缺${esc(G.FISH_NAME[f])} ${n} 条，去渔网里找">${fish(f, 30)}${esc(G.FISH_NAME[f])}×${n}</button>`).join('');
     if (!l.short) return `<span class="ok-t">买得起</span>，缺 ${list} 用 ${fish('egg', 28)}金蛋 ${l.egg} 个补上`;
     return `还缺 ${list}${l.egg ? `，${fish('egg', 28)}金蛋能补 ${l.egg} 个，还差 <b class="bad-t">${l.short}</b> 条` : ''}`;
   }

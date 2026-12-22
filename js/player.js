@@ -12,7 +12,7 @@
   const T = G.TEXT;
   document.title = T.title + ' · 手柄';
   document.querySelectorAll('[data-title]').forEach(e => { e.firstChild.textContent = T.title; });
-  let conn = null, view = null, me = null, sel = null, lastTurn = null, give = {}, msg = '', tab = 'belt';
+  let conn = null, view = null, me = null, sel = null, lastTurn = null, give = {}, msg = '', tab = 'belt', want = null; // want：从「还缺」点过来要找的鱼
   let online = new Set(), sheetOpen = false, watchers = 0, roomCode = '';
   // ---------- 手机开房间 ----------
   const HOST = params.get('host') === '1';
@@ -296,6 +296,7 @@
     const gearRow = (c, attr, isSel, extra) => `<div class="li${isSel ? ' sel' : ''}${B.short(p, c.price || c.cost) ? '' : ' ok'}" ${attr} ${btn(isSel)}>
       ${thumb(c)}<div class="li-main"><div class="li-name">${esc(c.name)}${c.pts ? `<span class="li-pts"><span class="pts-num" data-n="${c.pts}">${c.pts}</span>分</span>` : ''}${c.sale ? '<span class="li-sale">特价</span>' : ''}</div>
       <div class="li-sub"><span class="nw">算 1 条 ${B.fish(c.kind, 28)}${esc(G.FISH_NAME[c.kind])}</span> ${B.cost(c.price || c.cost, p)}</div></div>${extra || ''}${status(c.price || c.cost)}</div>`;
+    if (tab !== 'net' || (sel && sel.reserve)) want = null;
     let list = '';
     if (tab === 'belt') {
       list = view.belt.map((c, i) => c ? gearRow(c, `data-belt="${i}"`, sel && sel.type === 'belt' && sel.i === i, `<span class="li-no">${i + 1}</span>`)
@@ -303,8 +304,8 @@
       list = `<p class="muted tip">从上到下是传送带<span class="nw">第 1–8 格</span>，第 8 格下一次就转走了。</p>` + list;
     } else if (tab === 'net') {
       const picking = sel && sel.type === 'belt' && sel.reserve;
-      list = (picking ? '<p class="tip pick-tip">预留时可以顺手拿 1 条鱼：点一条（也可以不拿）</p>' : '') + view.nets.map((n, i) => `<div class="li net-li${sel && sel.type === 'net' && sel.i === i ? ' sel' : ''}" data-net="${i}" ${btn(sel && sel.type === 'net' && sel.i === i)} aria-label="渔网 ${i + 1}：${n.map(f => esc(G.FISH_NAME[f])).join('、')}">
-        <span class="li-no">${i + 1}</span><div class="net-fish">${n.map((f, j) => `<span class="nf${picking && sel.net === i && sel.fish === j ? ' pick' : ''}" data-fish="${j}" style="--fc:${G.FISH_COLOR[f]}">${B.fish(f, 58)}</span>`).join('')}</div></div>`).join('');
+      list = (picking ? '<p class="tip pick-tip">预留时可以顺手拿 1 条鱼：点一条（也可以不拿）</p>' : '') + (want ? wantTip() : '') + view.nets.map((n, i) => `<div class="li net-li${sel && sel.type === 'net' && sel.i === i ? ' sel' : ''}" data-net="${i}" ${btn(sel && sel.type === 'net' && sel.i === i)} aria-label="渔网 ${i + 1}：${n.map(f => esc(G.FISH_NAME[f])).join('、')}">
+        <span class="li-no">${i + 1}</span><div class="net-fish">${n.map((f, j) => `<span class="nf${picking && sel.net === i && sel.fish === j ? ' pick' : ''}${want && f !== want ? ' dim' : ''}" data-fish="${j}" style="--fc:${G.FISH_COLOR[f]}">${B.fish(f, 58)}</span>`).join('')}</div></div>`).join('');
     } else if (tab === 'cooler') {
       list = p.cooler.length ? p.cooler.map((c, i) => gearRow(c, `data-cooler="${i}"`, sel && sel.type === 'cooler' && sel.i === i)).join('') : '<p class="muted">后备箱是空的。在传送带上选一件装备点「预留」就能留着以后买。</p>';
     } else {
@@ -317,7 +318,7 @@
     root.innerHTML = wallet + tabs + `<div class="card list">${list}</div>` + actionBar(p, o);
     root.querySelectorAll('[data-all]').forEach(el => el.onclick = openSheet);
     root.querySelectorAll('[data-snd]').forEach(el => Sfx.button(el));
-    root.querySelectorAll('[data-tab]').forEach(el => el.onclick = () => { tab = el.dataset.tab; if (sel && sel.reserve && tab !== 'net') sel.reserve = false; render(); });
+    root.querySelectorAll('[data-tab]').forEach(el => el.onclick = () => { tab = el.dataset.tab; want = null; if (sel && sel.reserve && tab !== 'net') sel.reserve = false; render(); });
     root.querySelectorAll('[data-belt]').forEach(el => el.onclick = () => { const i = +el.dataset.belt; sel = { type: 'belt', i, id: view.belt[i].id }; msg = ''; render(); });
     root.querySelectorAll('[data-net]').forEach(el => el.onclick = (ev) => {
       const i = +el.dataset.net;
@@ -357,10 +358,16 @@
     }
     return `<div class="actbar"><div class="ab-head"><span class="ab-txt">${msg ? esc(msg) : head}</span>${!sel && !msg ? '<button class="ab-rules" data-rules>怎么玩</button>' : ''}</div>${detail ? `<div class="ab-detail">${detail}</div>` : ''}<div class="row">${btns}</div></div>`;
   }
+  // 从「还缺」跳到渔网时的提示：哪几张网里有这种鱼
+  function wantTip() {
+    const at = view.nets.map((n, i) => n.includes(want) ? i + 1 : 0).filter(Boolean), nm = esc(G.FISH_NAME[want]);
+    return `<p class="tip pick-tip">${at.length ? `渔网 ${at.join('、')} 里有${nm}` : `现在渔网里没有${nm}`}</p>`;
+  }
   function bindBar() {
+    document.querySelectorAll('[data-want]').forEach(b => b.onclick = () => { want = b.dataset.want; tab = 'net'; render(); window.scrollTo(0, 0); });
     document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
       const g = b.dataset.go;
-      if (g === 'net') send({ type: 'net', i: sel.i });
+      if (g === 'net') want = null, send({ type: 'net', i: sel.i });
       if (g === 'buyBelt') send({ type: 'buy', from: 'belt', i: sel.i });
       if (g === 'buyCooler') send({ type: 'buy', from: 'cooler', i: sel.i });
       if (g === 'toReserve') { sel.reserve = true; sel.net = null; sel.fish = null; render(); }

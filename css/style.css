@@ -305,6 +305,9 @@ a { color: var(--lime); }
 .ab-head { font-size: 16px; }
 .ab-detail { font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.7; }
 .lk { display: inline-flex; align-items: center; gap: 2px; background: var(--panel2); border: 2px solid var(--mag); border-radius: 999px; padding: 0 8px 0 2px; margin: 0 2px; font-weight: 700; }
+.actbar button.lk { position: relative; font: inherit; font-weight: 700; color: var(--text); padding: 2px 8px 2px 2px; margin: 4px; transform: none; box-shadow: none; vertical-align: middle; }
+.actbar button.lk::after { content: ''; position: absolute; inset: -6px -4px; } /* 看着是小标签，手指能点到的范围有 44px 高 */
+.nf.dim { opacity: .3; } /* 从「还缺」跳过来：只亮要找的那种鱼 */
 .ok-t { color: var(--lime); font-weight: 700; }
 .bad-t { color: var(--mag); font-size: 18px; }
 /* 不想看动效的人：去掉歪斜之外的动画 */
