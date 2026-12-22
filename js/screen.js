@@ -27,6 +27,7 @@
       <div class="card bosses-card"><h3>讨伐头目</h3><div class="bosses" data-k="bosses"></div></div>
     </div>
    </div>
+    <i class="fit-end" data-k="end" aria-hidden="true"></i>
     <div class="report hidden" data-k="report"></div>
   </div>
   <div class="side">
@@ -46,7 +47,7 @@
       <div class="s-disc">${disc}<span class="dc egg" title="金蛋：再过几回合孵化">${B.fish('egg', 24)}<b>${p.fish.egg}</b>${p.eggLeft && p.eggLeft.length ? ((n) => `<i class="hatch${n <= 1 ? ' last' : ''}">${B.icon('hourglass', 12)}${n}</i>`)(Math.max(1, Math.min(...p.eggLeft))) : ''}</span></div>
     </div>`;
   }
-  const logHtml = (v) => v.log.slice().reverse().map(l => `<div class="${l.big ? 'big' : ''}">${esc(l.text)}</div>`).join('');
+  const logHtml = (v) => v.log.slice().reverse().map(l => `<div class="${l.big ? 'big' : ''}">${B.logLine(l)}</div>`).join('');
 
   // 一波或整场结束：标题 + 每个人的小票
   function endHtml(v) {
@@ -97,11 +98,11 @@
     if (root.Sfx) { Sfx.button(q('snd')); Sfx.button(q('snd2')); }
     fullscreen(el);
 
-    function showReport(v) {
-      const recent = v.log.slice(-3).map(l => l.text);
+    function showReport(v, fresh) { // fresh：这次新增了几条
+      const recent = v.log.slice(-3);
       if (!recent.length) return;
       const r = q('report');
-      r.innerHTML = recent.map((t, i) => `<div class="${i === recent.length - 1 ? 'new' : 'old'}">${esc(t)}</div>`).join('');
+      r.innerHTML = recent.map((t, i) => `<div class="${i === recent.length - 1 || (t.now != null && i >= recent.length - fresh) ? 'new' : 'old'}">${B.logLine(t)}</div>`).join('');
       r.classList.remove('hidden');
       clearTimeout(reportTimer); reportTimer = setTimeout(() => r.classList.add('hidden'), REPORT_MS);
     }
@@ -125,7 +126,7 @@
       if (root.Sfx && lastTurn !== undefined && v.phase === 'play' && v.turn && v.turn !== lastTurn) Sfx.turn();
       lastTurn = v.phase === 'play' ? v.turn : null;
       const n = v.logCount || 0;
-      if (lastLog !== null && (n !== lastLog || v.phase !== 'play')) showReport(v);
+      if (lastLog !== null && (n !== lastLog || v.phase !== 'play')) showReport(v, n - lastLog);
       lastLog = n;
       fit();
     }
@@ -150,27 +151,19 @@
         return;
       }
       if (!shown || W < 50 || H < 50) return; // 标签页在后台时量不准，等回到前台再算
-      if (LOW.matches) { // 手机横屏：找能放进屏幕高度的最小设计宽度（字最大），宽度始终铺满
-        const w = W - 8; // 两边各留 4px 给白色描边
-        const at = (D, k) => { f.style.width = D + 'px'; f.style.zoom = (Math.floor(w / D * k * 1000) / 1000).toString(); return f.getBoundingClientRect().height; };
-        let lo = LOW_MIN, hi = LOW_MAX;
-        while (hi - lo > 20) { const mid = Math.round((lo + hi) / 2); if (at(mid, 1) <= H) hi = mid; else lo = mid; }
-        const h = at(hi, 1);
-        if (h > H) at(hi, H / h);
-        return;
-      }
-      let D = 1000, z = 1;
-      for (let k = 0; k < 5; k++) { // 量一下这个宽度下内容多高，按宽高比调整宽度，重复几次就稳定了
-        f.style.width = D + 'px'; f.style.zoom = 1;
-        const h = f.scrollHeight;
-        z = Math.min(1.6, W / D, H / h);
-        const next = Math.round(Math.max(DESIGN_MIN, Math.min(DESIGN_MAX, W * h / H)));
-        if (Math.abs(next - D) < 10) break;
-        D = next;
-      }
-      f.style.width = D + 'px'; f.style.zoom = 1;
-      z = Math.min(1.6, W / D, H / f.scrollHeight);
-      f.style.zoom = (Math.floor(z * 100) / 100).toString();
+      // 找能放进屏幕高度的最小设计宽度（字最大），宽度尽量铺满。
+      // 高度用棋盘后面的占位标记来量：各家浏览器对缩放过的元素报的尺寸不一样（iPad 的 Safari 报缩放前的），标记没有缩放，量出来都准
+      const min = LOW.matches ? LOW_MIN : DESIGN_MIN, max = LOW.matches ? LOW_MAX : DESIGN_MAX;
+      const w = W - 8, hMax = H - 8, end = q('end'); // 留一点给白色描边
+      const at = (D, k) => {
+        f.style.width = D + 'px'; f.style.zoom = (Math.floor(Math.min(1.6, w / D) * k * 1000) / 1000).toString();
+        return end.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      };
+      let lo = min, hi = max;
+      if (at(lo, 1) <= hMax) return;
+      while (hi - lo > 10) { const mid = Math.round((lo + hi) / 2); if (at(mid, 1) <= hMax) hi = mid; else lo = mid; }
+      let k = 1, h = at(hi, k);
+      for (let n = 0; n < 3 && h > hMax; n++) { k *= hMax / h; h = at(hi, k); } // 最宽也放不下：再整体缩小
     }
     window.addEventListener('resize', fit);
     if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => fit()); // 字体晚到会改变高度，重新量一次

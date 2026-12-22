@@ -101,16 +101,20 @@
     // 有新的行动记录：顶部短暂叠加显示最新的那一条（刚连上时不弹旧记录）
     const n = view.logCount || 0;
     // 只在对局中弹：波次结束、整场结束时页面上已经有大标题了
-    if (!first && n !== lastLogCount && view.log.length && view.phase === 'play') showAct(view.log[view.log.length - 1]);
+    if (!first && n !== lastLogCount && view.log.length && view.phase === 'play') {
+      // 加分的那一条后面可能还跟着「金蛋孵化」「到 16 分了」：两条都显示，别把分数漏掉
+      const last = view.log[view.log.length - 1], scored = view.log.slice(-Math.max(1, n - lastLogCount)).reverse().find(l => l.now != null);
+      showAct(scored && scored !== last ? [scored, last] : [last]);
+    }
     lastLogCount = n;
     render();
   }
   let lastLogCount = 0, actTimer = null;
   const ACT_MS = 3000;
-  function showAct(l) {
+  function showAct(list) {
     const el = $('actToast');
-    el.textContent = l.text;
-    el.classList.toggle('big', !!l.big);
+    el.innerHTML = list.map(l => `<div>${B.logLine(l)}</div>`).join('');
+    el.classList.toggle('big', list.some(l => l.big));
     el.classList.remove('hidden', 'out');
     placeAct();
     void el.offsetWidth; el.classList.add('in'); // 重新触发滑入动画

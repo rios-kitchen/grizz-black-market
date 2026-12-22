@@ -165,7 +165,8 @@
     return out;
   }
   // 日志最多留 80 条；logCount 只增不减，界面靠它判断有没有新动作（条数满了以后不会再变多）
-  function addLog(s, text, big) { s.log.push({ text, big: !!big }); if (s.log.length > 80) s.log.shift(); s.lastLog = text; s.logCount = (s.logCount || 0) + 1; }
+  // scorer：这一条让谁加了分；带上他加完以后的分数（now 本波，total 第 2 波起的累计），界面用标签强调
+  function addLog(s, text, big, scorer) { s.log.push(Object.assign({ text, big: !!big }, scorer ? { now: scorer.pts, total: s.wave > 1 ? scorer.total + scorer.pts : null } : {})); if (s.log.length > 80) s.log.shift(); s.lastLog = text; s.logCount = (s.logCount || 0) + 1; }
   const cur = (s) => s.players[s.turn];
   const firstMove = (s) => s.round === 1 && s.turn === s.start; // 先手的第一轮：不能预留，只能捞网
   const byId = (s, id) => s.players.find(p => p.id === id);
@@ -278,7 +279,7 @@
       payFish(s, p, pay);
       if (a.from === 'cooler') p.cooler.splice(a.i, 1); else s.belt[a.i] = null;
       p.gear.push(card); p.pts += card.pts;
-      addLog(s, `${p.name} 收购了 ${card.name}${card.pts ? `（+${card.pts} 分）` : ''}${a.from !== 'cooler' && a.i >= SALE_FROM ? '，清仓特价' : ''}。`, card.pts >= 3);
+      addLog(s, `${p.name} 收购了 ${card.name}${card.pts ? `（+${card.pts} 分）` : ''}${a.from !== 'cooler' && a.i >= SALE_FROM ? '，清仓特价' : ''}。`, card.pts >= 3, card.pts ? p : null);
     } else if (a.type === 'reserve') {
       const card = s.belt[a.i]; if (!card || p.cooler.length >= COOLER || firstMove(s)) return false;
       p.cooler.push(card); s.belt[a.i] = null;
@@ -292,13 +293,13 @@
       payFish(s, p, pay);
       const pts = bossReward(s, b);
       b.by.push(p.id); b.rounds.push(s.round); b.got[p.id] = pts; p.pts += pts;
-      addLog(s, `${p.name} 讨伐了 ${BOSS_NAME[b.id]}！+${pts} 分。`, true);
+      addLog(s, `${p.name} 讨伐了 ${BOSS_NAME[b.id]}！+${pts} 分。`, true, p);
     } else if (a.type === 'king') {
       if (!s.king.active || s.king.by) return false;
       const pay = payPlan(p, KING.cost); if (!pay) return false;
       payFish(s, p, pay);
       s.king.by = p.id; p.pts += KING.pts;
-      addLog(s, `${p.name} 打倒了 ${BOSS_NAME.king}！+${KING.pts} 分。这一轮打完就收工。`, true);
+      addLog(s, `${p.name} 打倒了 ${BOSS_NAME.king}！+${KING.pts} 分。这一轮打完就收工。`, true, p);
       s.lastRound = true;
     } else return false;
     p.turns++;

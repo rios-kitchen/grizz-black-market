@@ -81,7 +81,7 @@ input:focus, select:focus { border-color: var(--lime); box-shadow: 0 0 0 3px var
 .kbtn span { font-size: 18px; }
 
 /* ---------- 主屏幕 ---------- */
-.host { display: grid; grid-template-columns: 1fr 340px; gap: 20px; height: 100vh; padding: 20px; }
+.host { display: grid; grid-template-columns: 1fr 340px; gap: 20px; height: 100vh; height: 100dvh; padding: 20px; }
 .stage { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
 .topbar { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 4px; }
 .stat { background: var(--halftone), var(--panel); border: 3px solid var(--line); border-radius: 14px; padding: 8px 16px; box-shadow: var(--edge-sm); min-width: 92px; transform: rotate(-1.5deg); }
@@ -579,6 +579,7 @@ a.btn.primary { background: var(--ink); color: #fff; }
 a.btn.ghost { background: var(--panel2); color: var(--text); }
 /* 对比度：橙色主按钮、玫红「退回商会」的白字加深色描边；果冻分数的描边加粗 */
 button.primary, a.btn.primary { text-shadow: -1.5px -1.5px 0 var(--line), 1.5px -1.5px 0 var(--line), -1.5px 1.5px 0 var(--line), 1.5px 1.5px 0 var(--line), 3px 3px 0 var(--line); }
+.belt-end.in { text-shadow: -1.5px -1.5px 0 #fff, 1.5px -1.5px 0 #fff, -1.5px 1.5px 0 #fff, 1.5px 1.5px 0 #fff, 0 -2px 0 #fff, 0 2px 0 #fff, -2px 0 0 #fff, 2px 0 0 #fff; } /* 和「退回商会」的深色描边成对 */
 .belt-end.out { text-shadow: -1.5px -1.5px 0 var(--line), 1.5px -1.5px 0 var(--line), -1.5px 1.5px 0 var(--line), 1.5px 1.5px 0 var(--line); }
 .pts-num { filter: drop-shadow(0 3px 0 rgba(18, 11, 34, .55)) drop-shadow(0 0 2px rgba(18, 11, 34, .85)); }
 
@@ -730,3 +731,43 @@ p, li, .li-sub, .logbox div, .card { text-wrap: pretty; }
 }
 /* 观战屏在手机上可以竖着看；平板竖放仍然提示横过来 */
 @media (max-width: 640px) { .watch .rotate-tip { display: none; } }
+
+/* 量棋盘高度用的占位标记（见 screen.js 的 fit） */
+.fit-end { display: block; flex: none; height: 0; margin-top: -12px; }
+/* 声音还没放行：按钮变黄，提示点一下 */
+.snd-btn.locked { background: var(--yellow); color: var(--line); animation: snd-wait 1.2s ease-in-out infinite alternate; }
+@keyframes snd-wait { to { box-shadow: 0 0 0 3px #fff, 0 0 0 8px rgba(255, 212, 59, .45); } }
+@media (prefers-reduced-motion: reduce) { .snd-btn.locked { animation: none; } }
+
+/* ---------- 平板横放（触屏） ---------- */
+@media (pointer: coarse) and (min-aspect-ratio: 1/1) and (min-height: 521px) {
+  .host.market { gap: 16px; padding: 12px; }
+  .side-snd { min-height: 44px; min-width: 44px; justify-content: center; }
+  /* 顶栏固定一行：省掉标题，名字太长就省略 */
+  .stage-fit .topbar { flex-wrap: nowrap; }
+  .stage-fit .small-logo { display: none; }
+  .stage-fit .topbar .stat { min-width: 76px; padding: 8px 12px; }
+  .stage-fit .turn-now { flex: 0 1 auto; min-width: 0; }
+  /* 行动提示收小，贴着底边，只盖住渔网和头目的一部分，不挡传送带 */
+  .market .report { bottom: 16px; min-width: 60%; max-width: 92%; padding: 12px 24px; border-width: 4px; }
+  .market .report .old { font-size: 16px; }
+  .market .report .new { font-size: 26px; }
+}
+@media (pointer: coarse) and (min-width: 1181px) and (min-aspect-ratio: 1/1) and (min-height: 521px) {
+  .host.market { grid-template-columns: minmax(0, 1fr) 360px; }
+  /* 鱼框按内容分宽度，「+N」不超出框 */
+  .market .s-disc { grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 2px; }
+  .market .s-disc .dc { padding-right: 4px; gap: 0; }
+  .market .s-disc .dc > .fish { width: 20px; height: 20px; }
+}
+
+/* 有人加分时，行动记录和黄色提示框里的「现在 N 分」标签：深底黄字，分数用果冻字 */
+.now-pts { display: table; margin: 4px 0; white-space: nowrap; font-family: var(--title); line-height: 1.3; background: var(--line); color: var(--yellow); border-radius: 8px; padding: 0 8px; }
+.now-pts .pts-num { font-size: 1em; margin: 0 2px; }
+.logbox .now-pts { box-shadow: 0 0 0 2px var(--yellow); margin: 4px 2px; }
+.act-toast .now-pts { margin: 4px auto 0; }
+.act-toast { flex-direction: column; }
+/* 手机竖屏观战的 12px 小字用苹方 */
+@media (max-aspect-ratio: 1/1) and (max-width: 640px) {
+  .stage-fit .turn-now small, .stage-fit .net small, .stage-fit .gcard .g-sale { font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif; font-weight: 600; }
+}

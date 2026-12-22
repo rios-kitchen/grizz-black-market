@@ -172,6 +172,12 @@
       `</div></div>`;
   }
 
+  // 一条行动记录；有人加分时后面跟一个标签，写他现在多少分
+  function logLine(l) {
+    if (l.now == null) return esc(l.text);
+    return `${esc(l.text)} <span class="now-pts">${l.total == null ? `现在 <span class="pts-num" data-n="${l.now}">${l.now}</span> 分` : `本波 <span class="pts-num" data-n="${l.now}">${l.now}</span> 分 · 累计 <span class="pts-num" data-n="${l.total}">${l.total}</span> 分`}</span>`;
+  }
+
   // 手柄上「怎么玩」面板里的简短规则（完整规则在 README）
   function rules(G) {
     const N = G.FISH_NAME || {};
@@ -185,5 +191,5 @@
     </ul><p class="center"><a href="https://github.com/rios-kitchen/grizz-black-market#规则" target="_blank" rel="noopener">完整规则说明</a></p>`;
   }
 
-  root.Board = { esc, avatar, abbr, icon, fish, cost, card, net, boss, belt, short, lack, lackText, slip, rules };
+  root.Board = { esc, avatar, abbr, icon, fish, cost, card, net, boss, belt, short, lack, lackText, slip, rules, logLine };
 })(window);

@@ -5,13 +5,14 @@
   const G = root.Grizz;
   const BOT_NAMES = ['小姬', '一号', '二号', '三号', '曼曼', '鬼福'];
   const BOT_DELAY = 2600; // 电脑玩家想一会儿再动，大家来得及看清上一步
+  const WATCH_DELAY = 5600; // 全是电脑、真人只在看：等黄色提示框显示满 5 秒（screen.js 的 REPORT_MS）收起后再动
   const SELF = 'self';    // 房主本机手柄的连接 id
 
   // hooks: onReady(code), onChange(), onStatus(netStatus), onError(text)
   function create(hooks) {
     hooks = hooks || {};
     let state = G.createGame();
-    let code = null, botTimer = null, localOnMessage = null;
+    let code = null, botTimer = null, lastCount = -1, actedAt = 0, localOnMessage = null;
     const clients = new Map(); // connId -> { cid, name }；观战屏是 { cid: null, watch: true }
 
     const net = Net.host({
@@ -71,10 +72,12 @@
 
     function scheduleBot() {
       clearTimeout(botTimer);
+      if (state.logCount !== lastCount) { lastCount = state.logCount; actedAt = Date.now(); } // 从上一步行动算起，中途有人进来观战不重新计时
       if (state.phase !== 'play') return;
       const p = state.players.find(q => q.id === G.viewFor(state).turn);
       if (!p || !p.bot) return;
-      botTimer = setTimeout(() => { const a = G.botMove(state); if (a) G.act(state, p.id, a); update(); }, BOT_DELAY);
+      const delay = state.players.every(q => q.bot) ? WATCH_DELAY : BOT_DELAY;
+      botTimer = setTimeout(() => { const a = G.botMove(state); if (a) G.act(state, p.id, a); update(); }, Math.max(0, delay - (Date.now() - actedAt)));
     }
 
     // ---------- 房间操作 ----------
