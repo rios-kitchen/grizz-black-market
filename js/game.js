@@ -1,7 +1,7 @@
 /* 熊先生黑市 — 规则引擎（浏览器和 node 都能用）
  *
  * 原创规则，2–6 人，轮流行动：
- * - 鱼有 4 种（小鲑鱼、鲑鱼、大胖鱼、炸弹鱼），金蛋是万能鱼。鱼都装在鱼袋里。
+ * - 鱼有 4 种（鲑鱼、蝙蝠鱼、大胖鱼、炸弹鱼），金蛋是万能鱼。鱼都装在鱼袋里。
  * - 金蛋放久了会孵化：拿到它的那回合算第 1 回合，第 3 回合结束时还没用，就变成鱼袋里随机一条鲑鱼（金蛋回鱼袋）。
  * - 场上有几张渔网，每张网里 3 条鱼。
  * - 回转传送带上有 8 个托盘，托盘上是打工装备。每个人行动完，传送带往前转一格：
@@ -14,7 +14,8 @@
  *     讨伐：付鱼打一只头目（折扣也能用）。每只头目每人只能打一次。奖励 4/3/2/2/1/1：
  *           同一轮里打同一只头目的人分数一样，之后每过一轮有人打过，奖励降一级
  * - 手里最多 10 条鱼（金蛋也算），多了要放回鱼袋。
- * - 有人到 12 分，鲑鱼之王出现（只能被打一次，5 分）。
+ * - 头目一共 9 只，每波上场 4 只；价钱固定，3 波里 9 只都会登场。
+ * - 有人到 12 分，鲑鱼之王出现（只能被打一次，5 分）。横纲、辰龙、巨颚每波一只，顺序随机。
  * - 有人到 16 分或打倒鲑鱼之王，打完这一轮这一波就结束。
  * - 一共打 3 波，分数累计，累计分高者赢；同分比 3 波一共买的装备少的。
  * - 先后顺序：第 1 波随机。之后每波开工前，还没当过先手的人里累计分最低的先手，
@@ -30,11 +31,11 @@
   }, SKIN.text || {});
 
   // ---------- 基础数据 ----------
-  const FISH = ['small', 'chum', 'cohock', 'steel']; // 4 种鱼
-  const FISH_NAME = { small: NAMES.small || '小鲑鱼', chum: NAMES.medium || '鲑鱼', cohock: NAMES.big || '大胖鱼', steel: NAMES.steelhead || '炸弹鱼', egg: '金蛋' };
+  const FISH = ['chum', 'bat', 'cohock', 'steel']; // 4 种鱼
+  const FISH_NAME = { chum: NAMES.medium || '鲑鱼', bat: NAMES.bat || '蝙蝠鱼', cohock: NAMES.big || '大胖鱼', steel: NAMES.steelhead || '炸弹鱼', egg: '金蛋' };
   // 装备名换行时不拆开尾巴：「伞·乙」「V 改装」这类后缀和前一个字粘在一起，避免最后一行只剩一两个字
   const glue = (n) => n.replace(/\s*·\s*/g, '\u2060·\u2060').replace(/ (?=\S{1,3}$)/, '\u00a0');
-  const FISH_COLOR = { small: '#c8f53d', chum: '#33d6ff', cohock: '#ff8a2b', steel: '#ff2e63', egg: '#ffd43b' };
+  const FISH_COLOR = { chum: '#33d6ff', bat: '#c8f53d', cohock: '#ff8a2b', steel: '#ff2e63', egg: '#ffd43b' };
   const BELT = 8, SALE_FROM = 5, COOLER = 2, HAND = 10, NET_SIZE = 3, WIN = 16, KING_AT = 12, WAVES = 3, HATCH = 3;
   // 后手补偿：每波一行，按行动顺序开工时各拿几条随机鲑鱼（模拟出来只有 4 人局需要）
   const HEADSTART = { 4: [[0, 1, 1, 1], [0, 1, 1, 1], [0, 0, 1, 1]] };
@@ -73,15 +74,22 @@
     return cards;
   }
   // 头目：付鱼讨伐，每人每只只能打一次；奖励按先后递减
+  // 一共 9 只，按价钱分 4 组；每波每组出一只，3 波里 9 只都会登场。价钱跟着组走，所以换谁上场难度都一样
   const BOSSES = [
-    { id: 'scrapper', cost: { small: 4, cohock: 4 } },
-    { id: 'maws', cost: { chum: 4, steel: 4 } },
-    { id: 'flyfish', cost: { small: 3, chum: 3, steel: 3 } },
-    { id: 'eel', cost: { cohock: 3, chum: 3, small: 3 } },
+    { ids: ['scrapper', 'fishstick'], cost: { bat: 4, cohock: 4 } },
+    { ids: ['maws', 'stinger', 'bigshot'], cost: { chum: 4, steel: 4 } },
+    { ids: ['flyfish', 'flipper'], cost: { chum: 3, bat: 3, steel: 3 } },
+    { ids: ['eel', 'lid'], cost: { cohock: 3, chum: 3, bat: 3 } },
   ];
-  const BOSS_NAME = { scrapper: NAMES.scrapper || '铁板鱼', maws: NAMES.maws || '鼹鼠鱼', flyfish: NAMES.flyfish || '垫肩飞鱼', eel: NAMES.eel || '蛇鱼', king: NAMES.king || '鲑鱼之王' };
+  // 鲑鱼之王：三只轮流，每场打乱顺序，每波一只，不重复
+  const KINGS = ['cohozuna', 'horrorboros', 'megalodontia'];
+  // king 是三只王的统称，规则说明和统计里用；场上显示各自的名字
+  const BOSS_NAME = Object.assign({ scrapper: '铁板鱼', fishstick: '柱鱼', maws: '鼹鼠鱼', stinger: '高塔鱼', bigshot: '铁球鱼', flyfish: '垫肩飞鱼', flipper: '潜水鱼', eel: '蛇鱼', lid: '锅盖鱼',
+    cohozuna: '横纲', horrorboros: '辰龙', megalodontia: '巨颚', king: '鲑鱼之王' }, NAMES);
+  // 鲑鱼之王「横纲」：名字的字之间放不换行的连接符，免得换行时拆成两半
+  const kingTitle = (s) => `${BOSS_NAME.king}「${[...BOSS_NAME[s.king.id]].join('\u2060')}」`;
   const BOSS_REWARD = [4, 3, 2, 2, 1, 1];
-  const KING = { id: 'king', cost: { small: 3, chum: 3, cohock: 3, steel: 3 }, pts: 5 };
+  const KING = { cost: { chum: 3, bat: 3, cohock: 3, steel: 3 }, pts: 5 };
 
   // ---------- 随机数（可复现） ----------
   function rng(s) { let t = s.seed = (s.seed * 1664525 + 1013904223) >>> 0; t ^= t >>> 15; return (t >>> 0) / 4294967296; }
@@ -113,6 +121,7 @@
     s.players.forEach(p => { p.total = 0; p.waves = []; p.gearTotal = 0; p.bossKills = 0; p.kingKills = 0; p.led = false; });
     const k = Math.floor(rng(s) * n);
     s.players = s.players.slice(k).concat(s.players.slice(0, k));
+    s.bossOrder = BOSSES.map(b => shuffle(s, b.ids.slice())); s.kingOrder = shuffle(s, KINGS.slice());
     s.wave = 1; s.result = null; s.waveResult = null;
     setupWave(s);
     return true;
@@ -144,14 +153,14 @@
     for (let i = 0; i < BELT; i++) s.belt.unshift(s.deck.shift()); // 第 1 格是最新的
     s.nets = [];
     for (let i = 0; i < (n <= 3 ? 3 : 4); i++) s.nets.push(draw(s, NET_SIZE));
-    s.bosses = BOSSES.map(b => ({ id: b.id, cost: Object.assign({}, b.cost), by: [], rounds: [], got: {} })); // rounds：每次被打是第几轮；got：每人拿了几分
-    s.king = { active: false, by: null };
-    s.players.forEach(p => { p.fish = { small: 0, chum: 0, cohock: 0, steel: 0, egg: 0 }; p.gear = []; p.cooler = []; p.pts = 0; p.turns = 0; p.eggAge = []; });
+    s.bosses = BOSSES.map((b, i) => ({ id: s.bossOrder[i][(s.wave - 1) % b.ids.length], cost: Object.assign({}, b.cost), by: [], rounds: [], got: {} })); // rounds：每次被打是第几轮；got：每人拿了几分
+    s.king = { id: s.kingOrder[(s.wave - 1) % KINGS.length], active: false, by: null };
+    s.players.forEach(p => { p.fish = { chum: 0, bat: 0, cohock: 0, steel: 0, egg: 0 }; p.gear = []; p.cooler = []; p.pts = 0; p.turns = 0; p.eggAge = []; });
     s.start = 0; // 每波都按 s.players 的顺序行动
     s.players[0].led = true;
     s.turn = s.start; s.round = 1; s.lastRound = false; s.must = null; s.netRefresh = 0;
     s.phase = 'play'; if (s.wave === 1) s.log = [];
-    addLog(s, `第 ${s.wave}/${WAVES} 波开工！${cur(s).name} 先手（第一轮只能捞网）。有人到 ${WIN} 分或打倒${BOSS_NAME.king}，这一轮打完这一波就结束。`, true);
+    addLog(s, `第 ${s.wave}/${WAVES} 波开工！${cur(s).name} 先手（第一轮只能捞网）。有人到 ${WIN} 分或打倒${kingTitle(s)}，这一轮打完这一波就结束。`, true);
     const extra = HEADSTART[n] && HEADSTART[n][s.wave - 1];
     if (extra) s.players.forEach((p, k) => {
       const got = [];
@@ -172,7 +181,7 @@
   const byId = (s, id) => s.players.find(p => p.id === id);
 
   // ---------- 计算 ----------
-  function discounts(p) { const d = { small: 0, chum: 0, cohock: 0, steel: 0 }; for (const c of p.gear) d[c.kind]++; return d; }
+  function discounts(p) { const d = { chum: 0, bat: 0, cohock: 0, steel: 0 }; for (const c of p.gear) d[c.kind]++; return d; }
   function fishCount(p) { return FISH.reduce((t, f) => t + p.fish[f], 0) + p.fish.egg; }
   // 传送带第 i 格的实际标价（清仓特价：最多的那种鱼少 1 条）
   function priceAt(card, slot) {
@@ -185,7 +194,7 @@
   }
   // 某人付某个价钱：先用折扣，再用鱼，不够的用金蛋。返回 null 表示付不起
   function payPlan(p, cost) {
-    const d = discounts(p), pay = { small: 0, chum: 0, cohock: 0, steel: 0, egg: 0 };
+    const d = discounts(p), pay = { chum: 0, bat: 0, cohock: 0, steel: 0, egg: 0 };
     let eggs = 0;
     for (const f of FISH) {
       const need = Math.max(0, (cost[f] || 0) - d[f]);
@@ -299,7 +308,7 @@
       const pay = payPlan(p, KING.cost); if (!pay) return false;
       payFish(s, p, pay);
       s.king.by = p.id; p.pts += KING.pts;
-      addLog(s, `${p.name} 打倒了 ${BOSS_NAME.king}！+${KING.pts} 分。这一轮打完就收工。`, true, p);
+      addLog(s, `${p.name} 打倒了 ${BOSS_NAME[s.king.id]}！+${KING.pts} 分。这一轮打完就收工。`, true, p);
       s.lastRound = true;
     } else return false;
     p.turns++;
@@ -312,7 +321,7 @@
     const p = cur(s);
     hatchEggs(s, p);
     if (p.pts >= WIN && !s.lastRound) { s.lastRound = true; addLog(s, `${p.name} 到 ${WIN} 分了！这一轮打完就结算。`, true); }
-    if (!s.king.active && s.players.some(q => q.pts >= KING_AT)) { s.king.active = true; addLog(s, `地面在震动……${BOSS_NAME.king} 出现了！打倒它 +${KING.pts} 分。`, true); }
+    if (!s.king.active && s.players.some(q => q.pts >= KING_AT)) { s.king.active = true; addLog(s, `地面在震动……${kingTitle(s)}出现了！打倒它 +${KING.pts} 分。`, true); }
     // 传送带转一格
     const off = s.belt.pop();
     if (off) s.deck.push(off); // 退回商会，以后还会出来
@@ -336,7 +345,7 @@
     const w = s.wave > 1 ? `第 ${s.wave} 波` : '本波'; // 第 2 波起写明是哪一波，免得和三波合计混在一起
     const lines = [[w + '装备', p.gear.reduce((t, c) => t + c.pts, 0)],
       [w + '讨伐头目', s.bosses.reduce((t, b) => t + (b.got[p.id] || 0), 0)],
-      [w + BOSS_NAME.king, s.king.by === p.id ? KING.pts : 0]];
+      [w + '打倒' + BOSS_NAME[s.king.id], s.king.by === p.id ? KING.pts : 0]];
     if (s.wave > 1) {
       lines.push([`第 ${s.wave} 波小计`, p.pts, 'sub']);
       p.waves.slice(0, -1).forEach((x, i) => lines.push([`第 ${i + 1} 波`, x]));
@@ -378,7 +387,7 @@
     if (!o) return null;
     if (o.discard != null) {
       const want = wants(s, p), give = {}; let left = o.discard;
-      const order = ['small', 'chum', 'cohock', 'steel'].sort((a, b) => (want[a] - p.fish[a]) - (want[b] - p.fish[b]));
+      const order = ['chum', 'bat', 'cohock', 'steel'].sort((a, b) => (want[a] - p.fish[a]) - (want[b] - p.fish[b]));
       for (const f of order) { const k = Math.min(left, p.fish[f]); if (k) { give[f] = k; left -= k; } }
       if (left) give.egg = left;
       return { type: 'discard', fish: give };
@@ -407,7 +416,7 @@
     return best;
   }
   function wants(s, p) {
-    const w = { small: 0, chum: 0, cohock: 0, steel: 0 }, d = discounts(p);
+    const w = { chum: 0, bat: 0, cohock: 0, steel: 0 }, d = discounts(p);
     const add = (cost, k) => { for (const f of FISH) w[f] += Math.max(0, (cost[f] || 0) - d[f]) * k; };
     s.belt.forEach((c, i) => c && add(priceAt(c, i), 0.4 + c.pts * 0.3));
     p.cooler.forEach(c => add(c.cost, 1.2));
@@ -445,7 +454,7 @@
       v.belt = s.belt.map((c, i) => c ? Object.assign({}, c, { price: priceAt(c, i), sale: i >= SALE_FROM }) : null);
       v.nets = s.nets; v.bag = s.bag.length; v.deck = s.deck.length;
       v.bosses = s.bosses.map(b => ({ id: b.id, name: BOSS_NAME[b.id], cost: b.cost, by: b.by, next: bossReward(s, b), after: b.rounds.includes(s.round) ? bossReward(s, b, 1) : null }));
-      v.king = { active: s.king.active, by: s.king.by, cost: KING.cost, pts: KING.pts, name: BOSS_NAME.king };
+      v.king = { id: s.king.id, active: s.king.active, by: s.king.by, cost: KING.cost, pts: KING.pts, name: BOSS_NAME[s.king.id] };
     }
     if (pid) v.me = pid, v.opts = options(s, pid);
     return v;

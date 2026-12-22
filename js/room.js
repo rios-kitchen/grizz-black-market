@@ -84,7 +84,8 @@
     function addBot() {
       if (state.phase !== 'lobby' || state.players.length >= 6) return;
       const used = new Set(state.players.map(p => p.name));
-      const name = '电脑·' + (BOT_NAMES.find(n => !used.has('电脑·' + n)) || state.players.length);
+      const free = BOT_NAMES.filter(n => !used.has('电脑·' + n)); // 还没上场的名字里随机挑一个，每次来的顺序都不一样
+      const name = '电脑·' + (free[Math.floor(Math.random() * free.length)] || state.players.length);
       G.addPlayer(state, 'bot' + Math.random().toString(36).slice(2, 7), name, Math.random() < 0.5 ? 'squid' : 'octo', null, true);
       update();
     }

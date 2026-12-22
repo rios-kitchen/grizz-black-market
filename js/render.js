@@ -5,8 +5,9 @@
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const IMG = ((root.SKIN || {}).images) || {};
   // 鱼和头目的贴纸
-  const STICKER = { small: IMG.small, chum: IMG.medium, cohock: IMG.big, steel: IMG.steelhead, egg: IMG.egg,
-    scrapper: IMG.scrapper, maws: IMG.maws, flyfish: IMG.flyfish, eel: IMG.eelHead, king: IMG.king };
+  const STICKER = { chum: IMG.medium, bat: IMG.bat, cohock: IMG.big, steel: IMG.steelhead, egg: IMG.egg,
+    scrapper: IMG.scrapper, fishstick: IMG.fishstick, maws: IMG.maws, stinger: IMG.stinger, bigshot: IMG.bigshot, flyfish: IMG.flyfish, flipper: IMG.flipper,
+    eel: IMG.eelHead, lid: IMG.lid, cohozuna: IMG.cohozuna, horrorboros: IMG.horrorboros, megalodontia: IMG.megalodontia };
 
   // ---------- 玩家头像：鱿鱼 / 章鱼形状的边框，里面填玩家颜色和名字缩写 ----------
   // 坐标以 (0,0) 为中心，大约占 -42..36 的范围。先画一圈白色边框，再填玩家颜色，最后写字。
@@ -24,7 +25,7 @@
   };
   // 名字缩写：英文取单词首字母（最多 2 个），中文等取第一个字
   function abbr(name) {
-    const n = String(name || '').trim();
+    const n = String(name || '').trim().replace(/^电脑·(?=.)/, ''); // 电脑玩家取名字的首字，不取「电」
     if (!n) return '?';
     if (/^[A-Za-z0-9]/.test(n)) {
       const w = n.split(/[\s._-]+/).filter(Boolean);
@@ -173,9 +174,11 @@
   }
 
   // 一条行动记录；有人加分时后面跟一个标签，写他现在多少分
-  function logLine(l) {
+  // 加分标签「当前 N 分」（N 是本波分数）。brief：行动通知用，不写累计；行动记录里第 2 波起还带累计
+  function logLine(l, brief) {
     if (l.now == null) return esc(l.text);
-    return `${esc(l.text)} <span class="now-pts">${l.total == null ? `现在 <span class="pts-num" data-n="${l.now}">${l.now}</span> 分` : `本波 <span class="pts-num" data-n="${l.now}">${l.now}</span> 分 · 累计 <span class="pts-num" data-n="${l.total}">${l.total}</span> 分`}</span>`;
+    const n = (x) => `<span class="pts-num" data-n="${x}">${x}</span> 分`;
+    return `${esc(l.text)} <span class="now-pts">当前 ${n(l.now)}${brief || l.total == null ? '' : ` · 累计 ${n(l.total)}`}</span>`;
   }
 
   // 手柄上「怎么玩」面板里的简短规则（完整规则在 README）
@@ -186,7 +189,7 @@
       <li><b>装备</b>永久算 1 条鱼（手柄上的 +N），装备越多买东西越便宜。装备和头目都带分数，头目越早打分越高。</li>
       <li><b>传送带</b>每次有人行动就转一格。最后 3 格是清仓特价（少付 1 条），转过头就退回商会。</li>
       <li><b>${esc(N.egg || '金蛋')}</b>能当任何一种鱼用，但 3 回合没用掉会孵化成一条鲑鱼。手里最多 ${G.HAND} 条鱼。</li>
-      <li><b>一波</b>：有人到 ${G.WIN} 分，或打倒${esc((G.BOSS_NAME || {}).king || '鲑鱼之王')}（有人到 ${G.KING_AT} 分才出现），打完这一轮就收工。一共 ${G.WAVES} 波，累计分最高的赢。</li>
+      <li><b>一波</b>：有人到 ${G.WIN} 分，或打倒${esc((G.BOSS_NAME || {}).king || '鲑鱼之王')}（横纲、辰龙、巨颚每波轮一只，有人到 ${G.KING_AT} 分才出现），打完这一轮就收工。一共 ${G.WAVES} 波，累计分最高的赢。</li>
       <li>每波的先手，第一轮只能捞网。</li>
     </ul><p class="center"><a href="https://github.com/rios-kitchen/grizz-black-market#规则" target="_blank" rel="noopener">完整规则说明</a></p>`;
   }

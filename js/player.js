@@ -113,7 +113,7 @@
   const ACT_MS = 3000;
   function showAct(list) {
     const el = $('actToast');
-    el.innerHTML = list.map(l => `<div>${B.logLine(l)}</div>`).join('');
+    el.innerHTML = list.map(l => `<div>${B.logLine(l, true)}</div>`).join('');
     el.classList.toggle('big', list.some(l => l.big));
     el.classList.remove('hidden', 'out');
     placeAct();
@@ -128,8 +128,10 @@
       const bar = document.querySelector('#game .actbar'), el = $('actToast');
       if (!bar) { el.style.bottom = '10px'; el.style.minHeight = ''; return; }
       const r = bar.getBoundingClientRect();
-      el.style.bottom = Math.max(0, window.innerHeight - r.bottom) + 'px';
-      el.style.minHeight = r.height + 'px'; // 和操作条一样高，正好盖住
+      // 离屏幕底边至少留 12px：贴底的话，iPhone 的 Safari 会把整条工具栏染成提示的颜色
+      const gap = Math.max(0, window.innerHeight - r.bottom), lift = Math.max(0, 12 - gap);
+      el.style.bottom = gap + lift + 'px';
+      el.style.minHeight = Math.max(0, r.height - lift) + 'px'; // 顶边和操作条齐平，正好盖住里面的字和按钮
     });
   }
 
@@ -293,12 +295,12 @@
     const btn = (isSel) => `role="button" tabindex="0" aria-pressed="${!!isSel}"`; // 列表行可以用键盘和读屏软件操作
     const gearRow = (c, attr, isSel, extra) => `<div class="li${isSel ? ' sel' : ''}${B.short(p, c.price || c.cost) ? '' : ' ok'}" ${attr} ${btn(isSel)}>
       ${thumb(c)}<div class="li-main"><div class="li-name">${esc(c.name)}${c.pts ? `<span class="li-pts"><span class="pts-num" data-n="${c.pts}">${c.pts}</span>分</span>` : ''}${c.sale ? '<span class="li-sale">特价</span>' : ''}</div>
-      <div class="li-sub"><span class="nw">算 1 条 ${B.fish(c.kind, 28)}${esc(G.FISH_NAME[c.kind])} ·</span> ${B.cost(c.price || c.cost, p)}</div></div>${extra || ''}${status(c.price || c.cost)}</div>`;
+      <div class="li-sub"><span class="nw">算 1 条 ${B.fish(c.kind, 28)}${esc(G.FISH_NAME[c.kind])}</span> ${B.cost(c.price || c.cost, p)}</div></div>${extra || ''}${status(c.price || c.cost)}</div>`;
     let list = '';
     if (tab === 'belt') {
       list = view.belt.map((c, i) => c ? gearRow(c, `data-belt="${i}"`, sel && sel.type === 'belt' && sel.i === i, `<span class="li-no">${i + 1}</span>`)
         : `<div class="li empty"><span class="li-no">${i + 1}</span>空托盘</div>`).join('');
-      list = `<p class="muted tip">从上到下是传送带第 1–8 格，第 8 格下一次就转走了。</p>` + list;
+      list = `<p class="muted tip">从上到下是传送带<span class="nw">第 1–8 格</span>，第 8 格下一次就转走了。</p>` + list;
     } else if (tab === 'net') {
       const picking = sel && sel.type === 'belt' && sel.reserve;
       list = (picking ? '<p class="tip pick-tip">预留时可以顺手拿 1 条鱼：点一条（也可以不拿）</p>' : '') + view.nets.map((n, i) => `<div class="li net-li${sel && sel.type === 'net' && sel.i === i ? ' sel' : ''}" data-net="${i}" ${btn(sel && sel.type === 'net' && sel.i === i)} aria-label="渔网 ${i + 1}：${n.map(f => esc(G.FISH_NAME[f])).join('、')}">
@@ -309,7 +311,7 @@
       const bossRow = (b, attr, isSel, done) => `<div class="li${isSel ? ' sel' : ''}${done ? ' done' : B.short(p, b.cost) ? '' : ' ok'}" ${attr} ${btn(isSel)}>
         ${B.fish(b.id, 44)}<div class="li-main"><div class="li-name">${esc(b.name)}<span class="li-pts"><span class="pts-num" data-n="+${b.next}">+${b.next}</span>分</span></div><div class="li-sub">${B.cost(b.cost, p)}</div></div>${done ? '<span class="st">打过了</span>' : status(b.cost)}</div>`;
       list = view.bosses.map((b, i) => bossRow(b, `data-boss="${i}"`, sel && sel.type === 'boss' && sel.i === i, b.by.includes(me))).join('') +
-        (kingOpen ? bossRow({ id: 'king', name: view.king.name, cost: view.king.cost, next: view.king.pts }, 'data-king="1"', sel && sel.type === 'king', false)
+        (kingOpen ? bossRow({ id: view.king.id, name: view.king.name, cost: view.king.cost, next: view.king.pts }, 'data-king="1"', sel && sel.type === 'king', false)
           : `<p class="muted tip">${esc(view.king.name)}：${view.king.by ? '已经被打倒了' : `有人到 ${G.KING_AT} 分才出现`}</p>`);
     }
     root.innerHTML = wallet + tabs + `<div class="card list">${list}</div>` + actionBar(p, o);

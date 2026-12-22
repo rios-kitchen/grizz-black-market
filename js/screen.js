@@ -54,7 +54,7 @@
     if (v.phase === 'end') {
       const r = v.result, win = r.winners.map(id => v.players.find(p => p.id === id).name).join('、');
       return `<div class="banner">${v.waves} 波全部收工！${esc(win)} 赢了</div>` +
-        (r.kills ? `<p class="center muted">全场共计打倒头目 ${r.kills.bosses} 只，${esc(v.king ? v.king.name : '鲑鱼之王')} ${r.kills.king} 次</p>` : '') +
+        (r.kills ? `<p class="center muted">全场共计打倒头目 ${r.kills.bosses} 只，${esc(G.BOSS_NAME.king)} ${r.kills.king} 次</p>` : '') +
         '<div class="slips">' + r.rows.map((row, i) => B.slip(row, i, T, '三波合计')).join('') + '</div>';
     }
     const r = v.waveResult;
@@ -102,7 +102,7 @@
       const recent = v.log.slice(-3);
       if (!recent.length) return;
       const r = q('report');
-      r.innerHTML = recent.map((t, i) => `<div class="${i === recent.length - 1 || (t.now != null && i >= recent.length - fresh) ? 'new' : 'old'}">${B.logLine(t)}</div>`).join('');
+      r.innerHTML = recent.map((t, i) => `<div class="${i === recent.length - 1 || (t.now != null && i >= recent.length - fresh) ? 'new' : 'old'}">${B.logLine(t, true)}</div>`).join('');
       r.classList.remove('hidden');
       clearTimeout(reportTimer); reportTimer = setTimeout(() => r.classList.add('hidden'), REPORT_MS);
     }
@@ -117,8 +117,8 @@
       B.belt(q('belt'), v);
       q('nets').innerHTML = v.nets.map((n, i) => B.net(n, i, { size: v.nets.length > 3 ? 68 : 80 })).join('');
       q('bosses').innerHTML = v.bosses.map(b => B.boss(b)).join('') +
-        (v.king.active ? B.boss({ id: 'king', name: v.king.name, cost: v.king.cost, by: v.king.by ? [v.king.by] : [], pts: v.king.pts, next: v.king.by ? null : v.king.pts })
-          : `<div class="boss-c locked"><div class="b-name">${esc(v.king.name)}</div><small>有人到 ${G.KING_AT} 分才出现</small></div>`);
+        (v.king.active ? B.boss({ id: v.king.id, name: v.king.name, cost: v.king.cost, by: v.king.by ? [v.king.by] : [], pts: v.king.pts, next: v.king.by ? null : v.king.pts })
+          : `<div class="boss-c locked"><div class="b-name">${esc(v.king.name)}</div><small>${esc(G.BOSS_NAME.king)}<br>有人到 ${G.KING_AT} 分才出现</small></div>`);
       q('plist').innerHTML = v.players.map(p => scoreRow(p, v, info.online)).join('');
       q('log').innerHTML = logHtml(v);
       // 有新的行动记录就弹提示框；中途打开的观战屏不把旧记录再弹一遍
