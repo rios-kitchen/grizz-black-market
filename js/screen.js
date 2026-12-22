@@ -4,6 +4,7 @@
   const G = root.Grizz, B = root.Board, esc = B.esc, T = G.TEXT;
   const REPORT_MS = 5000; // 动态提示框停留时间
 
+  const FULL_SVG = '<svg class="ico" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 8 V3 H8 M12 3 H17 V8 M17 12 V17 H12 M8 17 H3 V12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   // 棋盘和右侧栏的骨架；quit = 主机才有的「结束本局」按钮
   function boardHtml(quit) {
     return `<div class="host market">
@@ -17,6 +18,7 @@
       <div class="stat"><small>鱼袋</small><b data-k="bag">-</b></div>
       <div class="stat"><small>房间码</small><b data-k="code">----</b></div>
       <div class="turn-now" data-k="turn"></div>
+      <div class="top-tools"><button class="ghost snd-btn" data-k="snd2"></button><button class="ghost full-btn" data-full></button></div>
       ${quit ? '<button class="quit-btn" id="btnQuit" title="结束本局" aria-label="结束本局"><svg class="ico" viewBox="0 0 22 20" width="20" height="18" aria-hidden="true"><path d="M9 2 H3 V18 H9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10 H19 M15 6 L19 10 L15 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : ''}
     </div>
     <div data-k="belt"></div>
@@ -28,7 +30,7 @@
     <div class="report hidden" data-k="report"></div>
   </div>
   <div class="side">
-    <div class="card side-players"><div class="side-head"><h3>打工仔</h3><button class="ghost snd-btn side-snd" data-k="snd"></button></div><p class="muted tip">${legend()}</p><div class="plist" data-k="plist"></div></div>
+    <div class="card side-players"><div class="side-head"><h3>打工仔</h3><button class="ghost full-btn" data-full></button><button class="ghost snd-btn side-snd" data-k="snd"></button></div><p class="muted tip">${legend()}</p><div class="plist" data-k="plist"></div></div>
     <div class="card logbox" data-k="log"></div>
   </div>
 </div>`;
@@ -60,6 +62,31 @@
       '<div class="slips">' + r.rows.map((row, i) => B.slip(row, i, T, `第 ${r.wave} 波`)).join('') + '</div>';
   }
 
+  // 手机上的全屏：浏览器的地址栏和工具栏会占掉横屏近一半的高度。
+  // 按钮只在手机上、而且浏览器支持全屏时出现（iPhone 的浏览器不支持网页全屏）；竖着拿时点它会转成横屏。
+  const LOW = matchMedia('(min-aspect-ratio: 1/1) and (max-height: 520px)'); // 手机横屏
+  const PHONE_P = matchMedia('(max-aspect-ratio: 1/1) and (max-width: 640px)'); // 手机竖屏
+  function fullscreen(el) {
+    const d = document, page = d.documentElement;
+    const req = page.requestFullscreen || page.webkitRequestFullscreen;
+    const on = () => d.fullscreenElement || d.webkitFullscreenElement;
+    const btns = el.querySelectorAll('[data-full]');
+    if (!req || !(d.fullscreenEnabled || d.webkitFullscreenEnabled) || !matchMedia('(pointer: coarse)').matches) { btns.forEach(b => b.remove()); return; }
+    let asked = false; // 已经进过全屏：玩家自己退出后不再自动进
+    async function enter() {
+      asked = true;
+      try { await req.call(page); } catch (e) { return; }
+      try { await screen.orientation.lock('landscape'); } catch (e) {} // 不支持锁方向的浏览器，自己转手机就行
+    }
+    const leave = () => (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    const draw = () => btns.forEach(b => { const t = on() ? '退出全屏' : '横屏全屏'; b.innerHTML = FULL_SVG; b.title = t; b.setAttribute('aria-label', t); });
+    btns.forEach(b => { b.onclick = (e) => { e.stopPropagation(); if (on()) leave(); else enter(); }; });
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(n => d.addEventListener(n, draw));
+    // 手机横着看时，第一次点画面就进全屏（浏览器不允许不点就自动全屏）
+    d.addEventListener('click', (e) => { if (!asked && !on() && LOW.matches && !e.target.closest('button, a, input')) enter(); });
+    draw();
+  }
+
   // 在 el 里画一块主屏幕，返回 { render(v, info), fit(), resetLog() }
   // info: { code, online(pid) }
   function create(el, opts) {
@@ -67,7 +94,8 @@
     el.innerHTML = boardHtml(opts.quit);
     const q = (k) => el.querySelector(`[data-k="${k}"]`);
     let lastLog = null, reportTimer = null, shown = false, lastTurn;
-    if (root.Sfx) Sfx.button(q('snd'));
+    if (root.Sfx) { Sfx.button(q('snd')); Sfx.button(q('snd2')); }
+    fullscreen(el);
 
     function showReport(v) {
       const recent = v.log.slice(-3).map(l => l.text);
@@ -104,12 +132,15 @@
     // 主屏幕内容先按固定的设计宽度排版，再整体缩放到刚好放进窗口（像电视画面），不用滚动就能看到渔网和头目
     // 排版宽度跟着窗口的宽高比走：窗口偏窄偏高时排得窄一些再放大，让棋盘尽量占满屏幕
     const DESIGN_MIN = 760, DESIGN_MAX = 1100;
-    // 竖屏（平板竖放、手机竖放）：棋盘在上面按宽度放大，记分板和行动记录排在下面（和 style.css 里的竖屏规则对应）
+    const LOW_MIN = 1080, LOW_MAX = 1700; // 手机横屏：渔网和头目排到传送带右边，画面更扁，设计宽度也更宽
+    // 手机竖屏：不缩放，按手机宽度直接排（style.css「手机竖屏观战」）
+    // 平板竖放：棋盘在上面按宽度放大，记分板和行动记录排在下面（和 style.css 里的竖屏规则对应）
     const PORTRAIT = window.matchMedia ? matchMedia('(max-aspect-ratio: 1/1)') : null;
     if (PORTRAIT && PORTRAIT.addEventListener) PORTRAIT.addEventListener('change', () => fit());
     function fit() {
       const f = q('fit'), box = f.parentElement;
       const W = box.clientWidth, H = box.clientHeight;
+      if (PHONE_P.matches) { f.style.width = ''; f.style.zoom = ''; return; }
       if (PORTRAIT && PORTRAIT.matches) {
         if (!shown || W < 50) return;
         f.style.width = DESIGN_MIN + 'px'; f.style.zoom = 1;
@@ -119,8 +150,17 @@
         return;
       }
       if (!shown || W < 50 || H < 50) return; // 标签页在后台时量不准，等回到前台再算
+      if (LOW.matches) { // 手机横屏：找能放进屏幕高度的最小设计宽度（字最大），宽度始终铺满
+        const w = W - 8; // 两边各留 4px 给白色描边
+        const at = (D, k) => { f.style.width = D + 'px'; f.style.zoom = (Math.floor(w / D * k * 1000) / 1000).toString(); return f.getBoundingClientRect().height; };
+        let lo = LOW_MIN, hi = LOW_MAX;
+        while (hi - lo > 20) { const mid = Math.round((lo + hi) / 2); if (at(mid, 1) <= H) hi = mid; else lo = mid; }
+        const h = at(hi, 1);
+        if (h > H) at(hi, H / h);
+        return;
+      }
       let D = 1000, z = 1;
-      for (let k = 0; k < 3; k++) { // 量一下这个宽度下内容多高，按宽高比调整宽度，重复几次就稳定了
+      for (let k = 0; k < 5; k++) { // 量一下这个宽度下内容多高，按宽高比调整宽度，重复几次就稳定了
         f.style.width = D + 'px'; f.style.zoom = 1;
         const h = f.scrollHeight;
         z = Math.min(1.6, W / D, H / h);
@@ -133,6 +173,7 @@
       f.style.zoom = (Math.floor(z * 100) / 100).toString();
     }
     window.addEventListener('resize', fit);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => fit()); // 字体晚到会改变高度，重新量一次
     document.addEventListener('visibilitychange', () => { if (!document.hidden) fit(); });
     return { render, fit, resetLog() { lastLog = 0; } };
   }

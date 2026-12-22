@@ -2,6 +2,7 @@
  * 所有东西都像贴在柏油地上的贴纸：深色描边 + 白色切边 + 错位投影，微微歪着贴；
  * 背景是夜里的柏油地，上面有喷漆墨点和随手涂鸦。 */
 :root {
+  color-scheme: dark; /* 告诉浏览器页面本来就是深色，别再套一层夜间模式（会把二维码和鱼的颜色压暗） */
   --bg: #120c22; --panel: #221838; --panel2: #2f2350; --line: #120a1f; --text: #fbf7ff; --muted: #c2b6e3;
   --ink: #ff5c2b; --lime: #c8f53d; --mag: #ff2e63; --cyan: #33d6ff; --yellow: #ffd43b; --violet: #8b5cff;
   --title: "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -636,3 +637,96 @@ p, li, .li-sub, .logbox div, .card { text-wrap: pretty; }
 /* 手机「全场」面板：记分行左右内边距 12px，分数也离顶边 12px */
 .sheet .s-ptsw { margin-top: 5px; }
 .sheet .s-disc { margin-top: 14px; }
+
+/* 二维码固定用浅色显示，浏览器的夜间模式别去改它 */
+.qr, .share-qr { color-scheme: only light; }
+
+/* ---------- 手机观战 ---------- */
+.full-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 44px; min-height: 44px; padding: 8px; }
+.full-btn .ico { filter: none; }
+.top-tools { display: none; }
+.side-head .full-btn { display: none; }
+
+/* 手机横屏：渔网和头目排到传送带右边，画面跟手机一样扁，不再两边留黑 */
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  .host.market { height: 100dvh; grid-template-columns: minmax(0, 1fr) 216px; }
+  .stage-fit { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+  .stage-fit .topbar { grid-column: 1 / -1; flex-wrap: nowrap; }
+  .stage-fit .market-row { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px; }
+  .stage-fit .belt-loop { height: 100%; }
+  .stage-fit .belt-row { flex: 1; }
+  .stage-fit .plate { display: grid; }
+  .stage-fit .gcard { padding-bottom: 20px; } /* 给「清仓特价」留位置，不压住价钱 */
+  .stage-fit .cost { margin-top: auto; }
+  .stage-fit .net-fish { flex-direction: row; }
+  .stage-fit .net-fish .nf { flex: 0 1 33%; }
+  .stage-fit .cost { gap: 2px; }
+  .g-name, .stat small, .turn-now small, .net small, .b-rew small, .boss-c.locked small, .gcard .g-sale, .slot-no, .b-name { font-size: 22px; }
+  .side-head .full-btn { display: inline-flex; }
+  .side-head { gap: 8px; align-items: center; margin-bottom: 4px; }
+  .market .side { padding: 2px 4px; }
+  .market .side > .card { padding-top: 4px; }
+  .side-snd { min-height: 44px; min-width: 44px; margin-top: 0; justify-content: center; }
+  .market .report .new { font-size: 18px; }
+}
+
+/* 手机竖屏观战：不缩放，按手机宽度直接排。从上到下：局面、传送带、渔网、头目、记分板、行动记录 */
+@media (max-aspect-ratio: 1/1) and (max-width: 640px) {
+  .stage-fit { width: auto; gap: 12px; }
+  .stage-fit .topbar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 4px; }
+  .stage-fit .small-logo { display: none; }
+  .stage-fit .topbar .stat { min-width: 0; padding: 4px; text-align: center; border-radius: 12px; }
+  .stage-fit .topbar .stat small { font-size: 12px; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif; }
+  .stage-fit .topbar .stat b { font-size: 16px; }
+  .stage-fit .stat b .pts-num { font-size: 18px; }
+  .stage-fit .turn-now { grid-column: 1 / 4; max-width: none; margin: 0; padding: 4px 12px 4px 8px; }
+  .stage-fit .turn-now .av-ic { width: 36px; height: 36px; flex: none; }
+  .stage-fit .turn-now small { font-size: 12px; }
+  .stage-fit .turn-now b { font-size: 18px; }
+  .top-tools { grid-column: 4 / 6; display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
+  .top-tools .snd-btn { min-width: 44px; min-height: 44px; justify-content: center; padding: 8px; }
+  .top-tools .snd-btn span { display: none; }
+  .side-head .side-snd { display: none; }
+
+  .stage-fit .belt-row { grid-template-columns: repeat(var(--half), minmax(0, 1fr)); gap: 8px; padding: 8px 12px 12px; border-radius: 20px; }
+  .stage-fit .belt-end { grid-row: 1 !important; grid-column: 1 / -1 !important; justify-self: start; display: flex; align-items: center; gap: 4px; font-size: 16px; padding: 2px 12px; transform: rotate(-1deg); }
+  .stage-fit .belt-end br { display: none; }
+  .stage-fit .belt-end .ico { width: auto; height: 16px; }
+  .stage-fit .plate { grid-row: 2 !important; padding-bottom: 8px; }
+  .belt-row.top .plate:nth-child(2), .belt-row.bottom .plate:nth-child(5) { grid-column: 1 !important; }
+  .belt-row.top .plate:nth-child(3), .belt-row.bottom .plate:nth-child(4) { grid-column: 2 !important; }
+  .belt-row.top .plate:nth-child(4), .belt-row.bottom .plate:nth-child(3) { grid-column: 3 !important; }
+  .belt-row.top .plate:nth-child(5), .belt-row.bottom .plate:nth-child(2) { grid-column: 4 !important; }
+  .stage-fit .plate::before { height: 16px; }
+  .stage-fit .gcard { min-height: 0; height: 100%; padding: 0 4px 12px; border-radius: 12px; border-width: 2px; }
+  .stage-fit .g-top { margin: 0 -4px; padding: 0 4px; min-height: 28px; border-bottom-width: 2px; }
+  .stage-fit .g-pts { font-size: 26px; line-height: 26px; height: 26px; }
+  .stage-fit .g-kind .fish { width: 26px; height: 26px; display: block; }
+  .stage-fit .g-art { height: 40px; }
+  .stage-fit .g-art img { max-height: 40px; }
+  .stage-fit .g-name { font: 600 12px/1.25 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif; min-height: 2.5em; overflow-wrap: anywhere; }
+  .stage-fit .cost { gap: 2px; margin-top: auto; }
+  .stage-fit .pc { padding-right: 2px; }
+  .stage-fit .pc .fish { width: 16px; height: 16px; margin: 0; }
+  .stage-fit .pc b { font-size: 14px; line-height: 18px; }
+  .stage-fit .slot-no { width: 20px; height: 20px; font-size: 12px; left: -6px; bottom: 0; }
+  .stage-fit .gcard .g-sale { font-size: 12px; padding: 0 4px; right: 2px; bottom: -8px; transform: rotate(-4deg); }
+
+  .stage-fit .market-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .stage-fit .market-row > .card { padding: 16px 12px 12px; }
+  .market .nets-card > h3, .market .bosses-card > h3 { font-size: 23px; margin: -4px 0 8px; }
+  .stage-fit .nets { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); height: auto; }
+  .stage-fit .net-fish { flex-direction: row; gap: 0; min-height: 0; }
+  .stage-fit .net-fish .nf { flex: 0 1 33%; }
+  .stage-fit .net small { font-size: 12px; }
+  .stage-fit .boss-c { padding: 4px 2px; border-width: 2px; border-radius: 12px; }
+  .stage-fit .b-art { height: 40px; }
+  .stage-fit .b-art img { max-height: 40px; }
+  .stage-fit .b-name { font-size: 14px; }
+  .stage-fit .boss-c .cost { flex-direction: column; align-items: center; }
+  .stage-fit .b-rew small, .stage-fit .boss-c.locked small { font: 400 12px/1.25 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif; }
+  .stage-fit .b-rew .pts-num { font-size: 22px; }
+  .watch .overlay { padding: 12px; }
+}
+/* 观战屏在手机上可以竖着看；平板竖放仍然提示横过来 */
+@media (max-width: 640px) { .watch .rotate-tip { display: none; } }

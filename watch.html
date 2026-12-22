@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>熊先生黑市 · 观战屏</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik+Mono+One&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=106">
+<link rel="stylesheet" href="css/style.css?v=112">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
 </head>
-<body>
+<body class="watch">
 <div class="rotate-tip" role="alert">
   <svg viewBox="0 0 120 100" width="150" height="125" aria-hidden="true">
     <rect x="10" y="16" width="46" height="70" rx="8" fill="var(--panel)" stroke="#fff" stroke-width="5" stroke-dasharray="7 6"/>
@@ -20,7 +21,7 @@
     <path d="M82 30 L93 37 L98 24" fill="none" stroke="var(--lime)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>
   <b>请把屏幕横过来</b>
-  <span>主屏幕和观战屏只支持横屏显示</span>
+  <span>平板上的观战屏只支持横屏显示</span>
 </div>
 
 <div id="screen"></div>
@@ -38,13 +39,13 @@
 <div class="overlay hidden" id="ovWait"><div class="card" id="ovWaitBody"></div></div>
 <div class="overlay hidden" id="ovEnd"><div class="card" id="ovEndBody"></div></div>
 
-<script src="assets/skin.js?v=106"></script>
-<script src="assets/weapons.js?v=106"></script>
-<script src="js/game.js?v=106"></script>
-<script src="js/net.js?v=106"></script>
-<script src="js/render.js?v=106"></script>
-<script src="js/sfx.js?v=106"></script>
-<script src="js/screen.js?v=106"></script>
-<script src="js/watch.js?v=106"></script>
+<script src="assets/skin.js?v=112"></script>
+<script src="assets/weapons.js?v=112"></script>
+<script src="js/game.js?v=112"></script>
+<script src="js/net.js?v=112"></script>
+<script src="js/render.js?v=112"></script>
+<script src="js/sfx.js?v=112"></script>
+<script src="js/screen.js?v=112"></script>
+<script src="js/watch.js?v=112"></script>
 </body>
 </html>

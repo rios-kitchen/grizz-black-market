@@ -158,6 +158,7 @@
     return u.toString();
   }
   function openShare() {
+    closeSheet(); // 从「全场」面板里点进来时先收起它，不然二维码会被挡在下面
     const join = pageUrl('play.html'), watch = pageUrl('watch.html');
     const text = `来玩${T.title}！房间码 ${roomCode}，点链接加入：${join}`;
     $('shareBody').innerHTML = `<div class="center"><small class="muted">房间码</small><div class="code">${esc(roomCode)}</div></div>
@@ -166,7 +167,7 @@
       <div class="share-link"><input readonly value="${esc(join)}" id="shareJoin"><button class="ghost" data-copy="${esc(text)}">复制</button></div>
       ${navigator.share ? '<button class="primary" id="shareNative" style="width:100%">发给朋友（微信、QQ、Discord…）</button>' : ''}
       <h3>观战屏</h3>
-      <p class="muted tip">想在电脑、平板或电视上看主屏幕的画面，打开这个链接（只看不玩）：</p>
+      <p class="muted tip">想在电脑、平板、电视或另一台手机上看主屏幕的画面，打开这个链接（只看不玩）：</p>
       <div class="share-link"><input readonly value="${esc(watch)}"><button class="ghost" data-copy="${esc(watch)}">复制</button></div>`;
     if (window.QRCode) { new QRCode($('shareQr'), { text: join, width: 200, height: 200 }); } else $('shareQr').classList.add('hidden');
     $('shareBody').querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy, b));
