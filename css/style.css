@@ -306,8 +306,8 @@ a { color: var(--lime); }
 .bad-t { color: var(--mag); font-size: 18px; }
 /* 不想看动效的人：去掉歪斜之外的动画 */
 @media (prefers-reduced-motion: reduce) {
-  .belt-row, .plate { animation: none !important; }
-  button { transition: none; }
+  .belt-row, .plate, .act-toast { animation: none !important; }
+  button, a.btn, .gcard, details.more > summary::after { transition: none !important; } /* 后面的样式会再写 transition，这里要盖过去 */
 }
 .ndot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--line); vertical-align: -1px; box-shadow: 0 0 0 1.5px #fff; }
 .ndot.ok { background: #3ddc5a; }
@@ -589,7 +589,7 @@ button.primary, a.btn.primary { text-shadow: -1.5px -1.5px 0 var(--line), 1.5px 
 .slot-no { font-size: 16px; width: 28px; height: 28px; }
 .b-rew small, .boss-c.locked small { font-size: 16px; }
 /* 13px 以下的小标签改用苹方（站酷快乐体是装饰字，太小会糊） */
-.li-pts, .li-sale, .w-cap, .s-ptsw small, .s-tot { font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif; font-weight: 600; }
+.li-pts, .li-sale, .w-cap, .s-ptsw small, .s-tot, .s-head .nm small { font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif; font-weight: 600; }
 /* 手柄列表每一行留出呼吸的空间 */
 .li { padding: 8px 12px; }
 /* 首页副标题贴纸：字不要贴着边框 */

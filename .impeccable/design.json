@@ -1,0 +1,605 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T15:20:55+00:00",
+  "title": "Design System: 熊先生黑市",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "夜市地面",
+        "canonical": "#120c22",
+        "tonalRamp": [
+          "oklch(15% 0.016 294)",
+          "oklch(27% 0.027 294)",
+          "oklch(38% 0.038 294)",
+          "oklch(50% 0.044 294)",
+          "oklch(61% 0.044 294)",
+          "oklch(73% 0.038 294)",
+          "oklch(84% 0.022 294)",
+          "oklch(95% 0.009 294)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "摊布紫",
+        "canonical": "#221838",
+        "tonalRamp": [
+          "oklch(15% 0.021 296)",
+          "oklch(27% 0.036 296)",
+          "oklch(38% 0.051 296)",
+          "oklch(50% 0.060 296)",
+          "oklch(61% 0.060 296)",
+          "oklch(73% 0.051 296)",
+          "oklch(84% 0.030 296)",
+          "oklch(95% 0.012 296)"
+        ]
+      },
+      "panel2": {
+        "role": "neutral",
+        "displayName": "木箱紫",
+        "canonical": "#2f2350",
+        "tonalRamp": [
+          "oklch(15% 0.028 293)",
+          "oklch(27% 0.048 293)",
+          "oklch(38% 0.067 293)",
+          "oklch(50% 0.079 293)",
+          "oklch(61% 0.079 293)",
+          "oklch(73% 0.067 293)",
+          "oklch(84% 0.040 293)",
+          "oklch(95% 0.016 293)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "描边黑紫",
+        "canonical": "#120a1f",
+        "tonalRamp": [
+          "oklch(15% 0.015 299)",
+          "oklch(27% 0.026 299)",
+          "oklch(38% 0.037 299)",
+          "oklch(50% 0.043 299)",
+          "oklch(61% 0.043 299)",
+          "oklch(73% 0.037 299)",
+          "oklch(84% 0.022 299)",
+          "oklch(95% 0.009 299)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "亮字",
+        "canonical": "#fbf7ff",
+        "tonalRamp": [
+          "oklch(15% 0.004 308)",
+          "oklch(27% 0.007 308)",
+          "oklch(38% 0.010 308)",
+          "oklch(50% 0.011 308)",
+          "oklch(61% 0.011 308)",
+          "oklch(73% 0.010 308)",
+          "oklch(84% 0.006 308)",
+          "oklch(95% 0.002 308)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "灰紫字",
+        "canonical": "#c2b6e3",
+        "tonalRamp": [
+          "oklch(15% 0.022 297)",
+          "oklch(27% 0.038 297)",
+          "oklch(38% 0.054 297)",
+          "oklch(50% 0.064 297)",
+          "oklch(61% 0.064 297)",
+          "oklch(73% 0.054 297)",
+          "oklch(84% 0.032 297)",
+          "oklch(95% 0.013 297)"
+        ]
+      },
+      "edge-white": {
+        "role": "neutral",
+        "displayName": "切边白",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(27% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(50% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(73% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "收摊橙",
+        "canonical": "#ff5c2b",
+        "tonalRamp": [
+          "oklch(15% 0.073 36)",
+          "oklch(27% 0.124 36)",
+          "oklch(38% 0.176 36)",
+          "oklch(50% 0.207 36)",
+          "oklch(61% 0.207 36)",
+          "oklch(73% 0.176 36)",
+          "oklch(84% 0.104 36)",
+          "oklch(95% 0.041 36)"
+        ]
+      },
+      "lime": {
+        "role": "secondary",
+        "displayName": "荧光青柠",
+        "canonical": "#c8f53d",
+        "tonalRamp": [
+          "oklch(15% 0.071 123)",
+          "oklch(27% 0.122 123)",
+          "oklch(38% 0.173 123)",
+          "oklch(50% 0.204 123)",
+          "oklch(61% 0.204 123)",
+          "oklch(73% 0.173 123)",
+          "oklch(84% 0.102 123)",
+          "oklch(95% 0.041 123)"
+        ]
+      },
+      "yellow": {
+        "role": "secondary",
+        "displayName": "价签黄",
+        "canonical": "#ffd43b",
+        "tonalRamp": [
+          "oklch(15% 0.058 92)",
+          "oklch(27% 0.099 92)",
+          "oklch(38% 0.140 92)",
+          "oklch(50% 0.165 92)",
+          "oklch(61% 0.165 92)",
+          "oklch(73% 0.140 92)",
+          "oklch(84% 0.082 92)",
+          "oklch(95% 0.033 92)"
+        ]
+      },
+      "mag": {
+        "role": "tertiary",
+        "displayName": "清仓玫红",
+        "canonical": "#ff2e63",
+        "tonalRamp": [
+          "oklch(15% 0.083 14)",
+          "oklch(27% 0.143 14)",
+          "oklch(38% 0.202 14)",
+          "oklch(50% 0.238 14)",
+          "oklch(61% 0.238 14)",
+          "oklch(73% 0.202 14)",
+          "oklch(84% 0.119 14)",
+          "oklch(95% 0.048 14)"
+        ]
+      },
+      "cyan": {
+        "role": "tertiary",
+        "displayName": "冰柜青",
+        "canonical": "#33d6ff",
+        "tonalRamp": [
+          "oklch(15% 0.048 220)",
+          "oklch(27% 0.083 220)",
+          "oklch(38% 0.117 220)",
+          "oklch(50% 0.138 220)",
+          "oklch(61% 0.138 220)",
+          "oklch(73% 0.117 220)",
+          "oklch(84% 0.069 220)",
+          "oklch(95% 0.028 220)"
+        ]
+      },
+      "violet": {
+        "role": "tertiary",
+        "displayName": "喷漆紫",
+        "canonical": "#8b5cff",
+        "tonalRamp": [
+          "oklch(15% 0.080 291)",
+          "oklch(27% 0.138 291)",
+          "oklch(38% 0.195 291)",
+          "oklch(50% 0.229 291)",
+          "oklch(61% 0.229 291)",
+          "oklch(73% 0.195 291)",
+          "oklch(84% 0.115 291)",
+          "oklch(95% 0.046 291)"
+        ]
+      },
+      "fish-orange": {
+        "role": "tertiary",
+        "displayName": "大胖鱼橙",
+        "canonical": "#ff8a2b",
+        "tonalRamp": [
+          "oklch(15% 0.060 54)",
+          "oklch(27% 0.104 54)",
+          "oklch(38% 0.147 54)",
+          "oklch(50% 0.173 54)",
+          "oklch(61% 0.173 54)",
+          "oklch(73% 0.147 54)",
+          "oklch(84% 0.086 54)",
+          "oklch(95% 0.035 54)"
+        ]
+      },
+      "row-selected": {
+        "role": "neutral",
+        "displayName": "选中行",
+        "canonical": "#3d3266",
+        "tonalRamp": [
+          "oklch(15% 0.031 291)",
+          "oklch(27% 0.053 291)",
+          "oklch(38% 0.075 291)",
+          "oklch(50% 0.088 291)",
+          "oklch(61% 0.088 291)",
+          "oklch(73% 0.075 291)",
+          "oklch(84% 0.044 291)",
+          "oklch(95% 0.018 291)"
+        ]
+      },
+      "input-well": {
+        "role": "neutral",
+        "displayName": "输入框底",
+        "canonical": "#0b0716",
+        "tonalRamp": [
+          "oklch(15% 0.011 295)",
+          "oklch(27% 0.020 295)",
+          "oklch(38% 0.028 295)",
+          "oklch(50% 0.033 295)",
+          "oklch(61% 0.033 295)",
+          "oklch(73% 0.028 295)",
+          "oklch(84% 0.016 295)",
+          "oklch(95% 0.007 295)"
+        ]
+      },
+      "belt-rubber": {
+        "role": "neutral",
+        "displayName": "传送带橡胶",
+        "canonical": "#2c2440",
+        "tonalRamp": [
+          "oklch(15% 0.018 296)",
+          "oklch(27% 0.031 296)",
+          "oklch(38% 0.043 296)",
+          "oklch(50% 0.051 296)",
+          "oklch(61% 0.051 296)",
+          "oklch(73% 0.043 296)",
+          "oklch(84% 0.026 296)",
+          "oklch(95% 0.010 296)"
+        ]
+      },
+      "net-water": {
+        "role": "neutral",
+        "displayName": "渔网水色",
+        "canonical": "#1c3a4f",
+        "tonalRamp": [
+          "oklch(15% 0.018 241)",
+          "oklch(27% 0.031 241)",
+          "oklch(38% 0.044 241)",
+          "oklch(50% 0.052 241)",
+          "oklch(61% 0.052 241)",
+          "oklch(73% 0.044 241)",
+          "oklch(84% 0.026 241)",
+          "oklch(95% 0.010 241)"
+        ]
+      },
+      "boss-den": {
+        "role": "neutral",
+        "displayName": "头目巢穴",
+        "canonical": "#3a1530",
+        "tonalRamp": [
+          "oklch(15% 0.025 339)",
+          "oklch(27% 0.042 339)",
+          "oklch(38% 0.060 339)",
+          "oklch(50% 0.070 339)",
+          "oklch(61% 0.070 339)",
+          "oklch(73% 0.060 339)",
+          "oklch(84% 0.035 339)",
+          "oklch(95% 0.014 339)"
+        ]
+      },
+      "receipt-paper": {
+        "role": "neutral",
+        "displayName": "小票纸",
+        "canonical": "#fffbea",
+        "tonalRamp": [
+          "oklch(15% 0.008 96)",
+          "oklch(27% 0.014 96)",
+          "oklch(38% 0.019 96)",
+          "oklch(50% 0.023 96)",
+          "oklch(61% 0.023 96)",
+          "oklch(73% 0.019 96)",
+          "oklch(84% 0.011 96)",
+          "oklch(95% 0.005 96)"
+        ]
+      },
+      "receipt-ink": {
+        "role": "neutral",
+        "displayName": "小票墨",
+        "canonical": "#1a1426",
+        "tonalRamp": [
+          "oklch(15% 0.013 299)",
+          "oklch(27% 0.021 299)",
+          "oklch(38% 0.030 299)",
+          "oklch(50% 0.036 299)",
+          "oklch(61% 0.036 299)",
+          "oklch(73% 0.030 299)",
+          "oklch(84% 0.018 299)",
+          "oklch(95% 0.007 299)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "涂鸦标题",
+        "purpose": "游戏名和结算横幅"
+      },
+      "headline": {
+        "displayName": "板块招牌",
+        "purpose": "主屏幕的板块标题"
+      },
+      "title": {
+        "displayName": "招牌字",
+        "purpose": "按钮、玩家名、面板标题"
+      },
+      "body": {
+        "displayName": "正文",
+        "purpose": "规则和一般说明"
+      },
+      "body-small": {
+        "displayName": "小正文",
+        "purpose": "行动记录、次要说明、小票"
+      },
+      "label": {
+        "displayName": "小标签",
+        "purpose": "最小的说明"
+      },
+      "number": {
+        "displayName": "计数字",
+        "purpose": "鱼数、轮次、鱼袋、房间码"
+      },
+      "points": {
+        "displayName": "果冻分数",
+        "purpose": "只用来写分数"
+      }
+    },
+    "shadows": [
+      {
+        "name": "大贴纸",
+        "value": "0 0 0 4px #fff, 4px 7px 0 4px rgba(6, 3, 14, .55)",
+        "purpose": "`--edge`，用在卡片、操作条、传送带、主屏幕提示框。"
+      },
+      {
+        "name": "小贴纸",
+        "value": "0 0 0 3px #fff, 3px 4px 0 3px rgba(6, 3, 14, .5)",
+        "purpose": "`--edge-sm`，用在按钮、贴纸标签、渔网、头目、小票。"
+      },
+      {
+        "name": "按下",
+        "value": "0 0 0 3px #fff, 1px 1px 0 3px rgba(6, 3, 14, .5)",
+        "purpose": "按钮同时往右下移 2px、3px，像被按平。"
+      },
+      {
+        "name": "可以 / 轮到",
+        "value": "0 0 0 4px #c8f53d, 3px 4px 0 4px rgba(6, 3, 14, .5)",
+        "purpose": "白边换成青柠。"
+      },
+      {
+        "name": "选中",
+        "value": "0 0 0 5px #ffd43b, 3px 4px 0 5px rgba(6, 3, 14, .5)",
+        "purpose": "白边换成更粗的黄；装备卡再往上抬 6px 并摆正。"
+      }
+    ],
+    "motion": [
+      {
+        "name": "press",
+        "value": "transform .1s, box-shadow .1s",
+        "purpose": "按钮悬停和按下"
+      },
+      {
+        "name": "card-lift",
+        "value": "transform .12s",
+        "purpose": "装备卡抬起"
+      },
+      {
+        "name": "belt-stripes",
+        "value": "1.6s linear infinite",
+        "purpose": "传送带条纹"
+      },
+      {
+        "name": "plate-slide",
+        "value": ".5s cubic-bezier(.3, .9, .4, 1)",
+        "purpose": "托盘滑到下一格"
+      },
+      {
+        "name": "toast-in",
+        "value": ".25s cubic-bezier(.3, 1.4, .5, 1)",
+        "purpose": "手机行动提示弹入"
+      },
+      {
+        "name": "toast-out",
+        "value": ".25s ease-in",
+        "purpose": "手机行动提示收起"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "desktop",
+        "value": "(min-width: 1181px) and (min-aspect-ratio: 1/1)"
+      },
+      {
+        "name": "landscape-narrow",
+        "value": "(min-aspect-ratio: 1/1) and (max-width: 1180px)"
+      },
+      {
+        "name": "landscape-short",
+        "value": "(min-aspect-ratio: 1/1) and (max-height: 520px)"
+      },
+      {
+        "name": "portrait",
+        "value": "(max-aspect-ratio: 1/1)"
+      },
+      {
+        "name": "portrait-phone",
+        "value": "(max-aspect-ratio: 1/1) and (max-width: 640px)"
+      },
+      {
+        "name": "rotate-tip",
+        "value": "(orientation: portrait) and (pointer: coarse)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "主要按钮",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "一组操作里最重要的那个动作。",
+      "html": "<button class=\"ds-btn-primary\">收购</button>",
+      "css": ".ds-btn-primary { font-family: var(--title); font-size: 18px; border: 3px solid var(--line); border-radius: 14px; padding: 12px 20px; cursor: pointer; box-shadow: var(--edge-sm); transform: rotate(-1deg); transition: transform .1s, box-shadow .1s; background: var(--ink); color: #fff; text-shadow: -1.5px -1.5px 0 var(--line), 1.5px -1.5px 0 var(--line), -1.5px 1.5px 0 var(--line), 1.5px 1.5px 0 var(--line), 3px 3px 0 var(--line); } .ds-btn-primary:hover { transform: rotate(0) scale(1.03); } .ds-btn-primary:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; } .ds-btn-primary:active { transform: translate(2px, 3px) rotate(0); box-shadow: 0 0 0 3px #fff, 1px 1px 0 3px rgba(6, 3, 14, .5); } .ds-btn-primary:disabled { opacity: .4; cursor: default; }"
+    },
+    {
+      "name": "普通按钮",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "默认的青柠贴纸按钮。",
+      "html": "<button class=\"ds-btn\">加入房间</button>",
+      "css": ".ds-btn { font-family: var(--title); font-size: 18px; border: 3px solid var(--line); border-radius: 14px; padding: 12px 20px; cursor: pointer; box-shadow: var(--edge-sm); transform: rotate(-1deg); transition: transform .1s, box-shadow .1s; background: var(--lime); color: var(--line); } .ds-btn:hover { transform: rotate(0) scale(1.03); } .ds-btn:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; } .ds-btn:active { transform: translate(2px, 3px) rotate(0); box-shadow: 0 0 0 3px #fff, 1px 1px 0 3px rgba(6, 3, 14, .5); } .ds-btn:disabled { opacity: .4; cursor: default; }"
+    },
+    {
+      "name": "次要按钮",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "返回、关闭等次要动作。",
+      "html": "<button class=\"ds-btn-ghost\">预留</button>",
+      "css": ".ds-btn-ghost { font-family: var(--title); font-size: 18px; border: 3px solid var(--line); border-radius: 14px; padding: 12px 20px; cursor: pointer; box-shadow: var(--edge-sm); transform: rotate(-1deg); transition: transform .1s, box-shadow .1s; background: var(--panel2); color: var(--text); } .ds-btn-ghost:hover { transform: rotate(0) scale(1.03); } .ds-btn-ghost:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; } .ds-btn-ghost:active { transform: translate(2px, 3px) rotate(0); box-shadow: 0 0 0 3px #fff, 1px 1px 0 3px rgba(6, 3, 14, .5); } .ds-btn-ghost:disabled { opacity: .4; cursor: default; }"
+    },
+    {
+      "name": "输入框",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "近黑底，聚焦时描边和外圈变青柠。",
+      "html": "<input class=\"ds-input\" placeholder=\"你的名字\">",
+      "css": ".ds-input { box-sizing: border-box; font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif; font-size: 18px; padding: 12px; border-radius: 12px; border: 3px solid var(--line); background: #0b0716; color: var(--text); outline: none; box-shadow: 0 0 0 3px rgba(255, 255, 255, .85); } .ds-input:focus, .ds-input:focus-visible { border-color: var(--lime); box-shadow: 0 0 0 3px var(--lime); }"
+    },
+    {
+      "name": "手柄标签",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "四等分标签，不歪；青柠数字是现在能做几件事。",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab\">传送带</button><button class=\"ds-tab ds-tab-on\">渔网<span class=\"ds-tab-can\">3</span></button></div>",
+      "css": ".ds-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .ds-tab { position: relative; min-height: 44px; font-family: var(--title); font-size: 14px; padding: 8px 12px; border: 3px solid var(--line); border-radius: 14px; background: var(--panel2); color: var(--text); cursor: pointer; box-shadow: 0 0 0 2px rgba(255, 255, 255, .8); } .ds-tab-on { background: var(--yellow); color: var(--line); box-shadow: 0 0 0 3px #fff, 2px 3px 0 3px rgba(6, 3, 14, .5); } .ds-tab:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; } .ds-tab:active { box-shadow: 0 0 0 3px #fff, 1px 1px 0 3px rgba(6, 3, 14, .5); } .ds-tab-can { box-sizing: border-box; position: absolute; top: -9px; right: -6px; min-width: 22px; height: 22px; padding: 0 4px; border: 2px solid var(--line); border-radius: 11px; background: var(--lime); color: var(--line); font-family: var(--num); font-size: 14px; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px #fff; }"
+    },
+    {
+      "name": "贴纸标签",
+      "kind": "chip",
+      "refersTo": "sticker",
+      "description": "黄色小标题贴纸。",
+      "html": "<span class=\"ds-sticker\">房间码</span>",
+      "css": ".ds-sticker { display: inline-block; font-family: var(--title); font-size: 16px; background: var(--yellow); color: var(--line); border: 3px solid var(--line); border-radius: 10px; padding: 2px 12px; transform: rotate(-4deg); box-shadow: var(--edge-sm); }"
+    },
+    {
+      "name": "价钱",
+      "kind": "chip",
+      "description": "鱼颜色的胶囊加数量；这里用圆点代替鱼贴纸。",
+      "html": "<span class=\"ds-price\"><i></i><b>2</b></span>",
+      "css": ".ds-price { display: inline-flex; align-items: center; gap: 4px; background: #33d6ff; color: var(--line); border: 2px solid var(--line); border-radius: 999px; padding: 0 8px 0 4px; } .ds-price i { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid var(--line); box-sizing: border-box; } .ds-price b { font-family: var(--num); font-weight: 400; font-size: 18px; }"
+    },
+    {
+      "name": "胶带卡片",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "贴在地上的大贴纸，左上角一条胶带。",
+      "html": "<div class=\"ds-card\"><h3>怎么玩</h3><p>一共 3 波，累计分最高的赢。</p></div>",
+      "css": ".ds-card { box-sizing: border-box; font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif; position: relative; background: var(--halftone), var(--panel); color: var(--text); border: 3px solid var(--line); border-radius: 20px; padding: 20px 20px 16px; box-shadow: var(--edge); transform: rotate(-.7deg); } .ds-card::before { content: ''; position: absolute; top: -14px; left: -10px; width: 84px; height: 24px; transform: rotate(-24deg); background: repeating-linear-gradient(90deg, rgba(255, 245, 190, .78) 0 6px, rgba(255, 235, 150, .7) 6px 12px); box-shadow: 0 2px 3px rgba(0, 0, 0, .3); } .ds-card h3 { display: inline-block; margin: 0 0 10px; padding: 0 8px; font-family: var(--title); font-weight: 400; font-size: 18px; letter-spacing: 1px; background: linear-gradient(transparent 55%, rgba(255, 92, 43, .75) 55%, rgba(255, 92, 43, .75) 88%, transparent 88%); transform: rotate(-1deg); } .ds-card p { margin: 0; font-size: 16px; }"
+    },
+    {
+      "name": "装备行",
+      "kind": "card",
+      "refersTo": "list-row",
+      "description": "手柄列表的一行；左边青柠条表示买得起。",
+      "html": "<div class=\"ds-row\" role=\"button\" tabindex=\"0\"><div><b>火热爆破枪 改装</b><small>算 1 条大胖鱼</small></div><span>买得起</span></div>",
+      "css": ".ds-row { box-sizing: border-box; font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--panel2); color: var(--text); border: 2px solid var(--line); border-left: 6px solid var(--lime); border-radius: 12px; padding: 8px 12px; cursor: pointer; } .ds-row b { display: block; font-family: var(--title); font-weight: 400; font-size: 16px; } .ds-row small { font-size: 14px; color: var(--muted); } .ds-row span { font-family: var(--title); font-size: 14px; background: var(--lime); color: var(--line); border: 2px solid var(--line); border-radius: 8px; padding: 1px 8px; } .ds-row:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; } .ds-row:active, .ds-row[aria-pressed=true] { background: #3d3266; box-shadow: 0 0 0 3px var(--yellow); }"
+    },
+    {
+      "name": "果冻分数",
+      "kind": "custom",
+      "description": "只用来写分数，和计数字区分开。",
+      "html": "<span class=\"ds-points\">16</span>",
+      "css": ".ds-points { display: inline-block; position: relative; font-family: var(--pts); line-height: 1; letter-spacing: -1px; color: transparent; background-image: linear-gradient(180deg, #fff 0%, #f4f0ff 45%, #cfc6ea 100%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 3px 0 rgba(18, 11, 34, .55)) drop-shadow(0 0 2px rgba(18, 11, 34, .85)); transform: rotate(-6deg); font-size: 36px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "打烊前的地下鱼市",
+    "overview": "夜里快收摊的地下鱼市：深紫近黑的地面上有喷漆墨点和随手涂鸦，摊位、价签、招贴和小票都是贴上去的，歪一点、边上露着白纸、用胶带粘住。传送带还在转，最后三格挂着清仓特价，转过头就被商会收走。加新东西时先问：它在这个摊子上会是什么？价签、招贴、托盘、渔网还是小票。\n\n气质是街头、粗糙、有点可疑。粗糙来自描边、错位投影、歪斜和胶带，不来自难读：轮到谁、有几条鱼、差几条、几分，都要一眼看清。拿不准时往暗和糙的方向走，不往可爱的方向走。\n\n它不是干净的后台界面，也不是赌场手游。",
+    "keyCharacteristics": [
+      "深色粗描边、白色切边、往右下错开的硬投影，三层一套，贯穿几乎所有部件。",
+      "深紫底上用少数几种响亮的平涂颜色，每种颜色都有游戏里的意思。",
+      "部件轻微歪斜，一般在 1.5° 以内；贴纸和标题可以更歪。",
+      "四种字各管一件事：招牌字、正文字、计数字、分数字。",
+      "图标和鱼都是带白边的贴纸，不用 emoji。"
+    ],
+    "rules": [
+      {
+        "name": "The 一鱼一色 Rule",
+        "body": "同一种鱼在钱包、价钱、渔网色条、装备卡顶栏和记分板上永远是同一个颜色，不能换，也不能重新分配。",
+        "section": "colors"
+      },
+      {
+        "name": "The 颜色不单独说话 Rule",
+        "body": "青柠、黄、玫红既是鱼又是状态，所以状态一定要同时有文字、图标、数字或外框，例如「差 4」「买得起」「轮到你了！」。",
+        "section": "colors"
+      },
+      {
+        "name": "The 亮底深字 Rule",
+        "body": "青柠、黄、青底上用描边黑紫写字。橙底和「退回商会」的玫红底用白字时，必须加 1.5px 深色描边。",
+        "section": "colors"
+      },
+      {
+        "name": "The 字号阶梯 Rule",
+        "body": "普通文字只用 12 · 14 · 16 · 18 · 22 · 26 · 30 · 36。大标题、房间码、装备卡分数，以及 29px 和 23px 的板块标题是已有的例外，不再增加新的。",
+        "section": "typography"
+      },
+      {
+        "name": "The 几个和几分 Rule",
+        "body": "数量、序号、房间码用 Bungee；分数用 Rubik Mono One 果冻字。两者不能互换。",
+        "section": "typography"
+      },
+      {
+        "name": "The 小字换苹方 Rule",
+        "body": "13px 以下不用站酷快乐体，它太小会糊。",
+        "section": "typography"
+      },
+      {
+        "name": "The 缩放后仍可读 Rule",
+        "body": "主屏幕棋盘会整体缩放，棋盘小字在源码里至少 16px，平板规则里 18px；1280px 宽的屏幕上缩完不低于 12px。",
+        "section": "typography"
+      },
+      {
+        "name": "The 硬影子 Rule",
+        "body": "部件的投影没有模糊。只有胶带可以有一点软影（`0 2px 3px`），图片贴纸的 1px 白色描边除外。",
+        "section": "elevation"
+      },
+      {
+        "name": "The 换边不换底 Rule",
+        "body": "卡片的「轮到」「买得起」「选中」靠换外圈颜色表示，不发光，不整块变色。",
+        "section": "elevation"
+      },
+      {
+        "name": "The 歪着贴、正着点 Rule",
+        "body": "展示用的东西可以歪；手机上连着排的点击目标要正。鼠标移上去或选中时摆正。",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do 先想新东西在鱼市里是什么（价签、招贴、托盘、渔网、小票），再决定长相。",
+      "Do 用现有的 `--edge` 和 `--edge-sm`，保持「深色描边、白边、硬影子」三层齐全。",
+      "Do 让鱼的颜色和 `js/game.js` 的 `FISH_COLOR` 完全一致。",
+      "Do 用青柠外圈表示可以或轮到，用黄色外圈表示选中，同时配文字或图标。",
+      "Do 让主屏幕经过共享画面缩小后，仍看得清轮到谁、鱼数和分数。",
+      "Do 保证手机上的主要点击目标至少 44px 高，并且不歪。",
+      "Do 用项目自己画的 SVG 图标，配深色描边和白边。"
+    ],
+    "donts": [
+      "Don't 做成干净的后台界面：不用细灰边框、模糊阴影、整齐一致的白卡片。",
+      "Don't 做成赌场手游：不用金光、宝箱、到处弹的奖励和催人点的红点。",
+      "Don't 用 emoji 当图标。",
+      "Don't 为了更糙牺牲可读性：不在正文、数字和价钱上加划痕、噪点或大角度歪斜。",
+      "Don't 用 Bungee 写分数，或用果冻字写数量。",
+      "Don't 在 13px 以下使用站酷快乐体。",
+      "Don't 把小票的浅色纸底用到别的面板上。",
+      "Don't 在一组操作里放两个橙色主要按钮。"
+    ]
+  }
+}
