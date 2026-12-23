@@ -27,7 +27,7 @@
   const SKIN = root.SKIN || {};
   const NAMES = Object.assign({}, SKIN.names || {});
   const TEXT = Object.assign({
-    title: '熊先生黑市', subtitle: 'GRIZZ BLACK MARKET · 2–6 人收鱼桌游', company: '熊先生商会', boss: '熊先生', currency: '熊先生点数',
+    title: '熊先生黑市', subtitle: 'GRIZZ BLACK MARKET · 2–6 人交易桌游', company: '熊先生商会', boss: '熊先生', currency: '熊先生点数',
   }, SKIN.text || {});
 
   // ---------- 基础数据 ----------
