@@ -237,7 +237,7 @@
   function eggBadge(p) {
     if (!p.eggLeft || !p.eggLeft.length) return '';
     const n = Math.max(1, Math.min(...p.eggLeft));
-    return `<small class="hatch${n <= 1 ? ' hatch-last' : ''}" title="金蛋放 ${G.HATCH} 回合会孵化成随机一条鲑鱼">${B.icon('hourglass', 15)}${n}</small>`;
+    return `<small class="hatch${n <= 1 ? ' hatch-last' : ''}" title="金蛋放 ${G.HATCH} 回合会孵化成随机一条鱼">${B.icon('hourglass', 15)}${n}</small>`;
   }
   // 刷新确认：手柄刷新后会自动连回来
   if (HOST) Net.guardRefresh(() => !!view, () => '你的手机就是房间：刷新会关掉房间，所有人都要重新加入。确定要刷新吗？');

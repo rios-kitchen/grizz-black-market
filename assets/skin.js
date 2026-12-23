@@ -19,9 +19,9 @@ window.SKIN = {
     currency: '分',                    // 结算单上的分数单位
   },
 
-  // 鲑鱼名字：medium/bat/big/steelhead 是四种用来收购的鱼，后面 9 个是轮流上场的头目，最后 3 个是每波轮一只的鲑鱼之王
+  // 鲑鱼名字：small/bat/big/steelhead 是四种用来收购的鱼，后面 9 个是轮流上场的头目，最后 3 个是每波轮一只的鲑鱼之王
   names: {
-    medium: '鲑鱼',
+    small: '小鲑鱼',
     bat: '蝙蝠鱼',
     big: '大胖鱼',
     steelhead: '炸弹鱼',
@@ -44,7 +44,7 @@ window.SKIN = {
 
   // 贴纸图片路径（留空 = 用内置矢量图）
   images: {
-    medium: 'assets/img/chum.png', bat: 'assets/img/drizzler.png', big: 'assets/img/cohock.png',
+    small: 'assets/img/smallfry.png', bat: 'assets/img/drizzler.png', big: 'assets/img/cohock.png',
     steelhead: 'assets/img/steelhead.png', scrapper: 'assets/img/scrapper.png', maws: 'assets/img/maws.png',
     flyfish: 'assets/img/flyfish.png',
     eelHead: 'assets/img/steel-eel.png', fishstick: 'assets/img/fish-stick.png', stinger: 'assets/img/stinger.png',

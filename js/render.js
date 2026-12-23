@@ -5,7 +5,7 @@
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const IMG = ((root.SKIN || {}).images) || {};
   // 鱼和头目的贴纸
-  const STICKER = { chum: IMG.medium, bat: IMG.bat, cohock: IMG.big, steel: IMG.steelhead, egg: IMG.egg,
+  const STICKER = { small: IMG.small, bat: IMG.bat, cohock: IMG.big, steel: IMG.steelhead, egg: IMG.egg,
     scrapper: IMG.scrapper, fishstick: IMG.fishstick, maws: IMG.maws, stinger: IMG.stinger, bigshot: IMG.bigshot, flyfish: IMG.flyfish, flipper: IMG.flipper,
     eel: IMG.eelHead, lid: IMG.lid, cohozuna: IMG.cohozuna, horrorboros: IMG.horrorboros, megalodontia: IMG.megalodontia };
 
@@ -194,7 +194,7 @@
       <li><b>每回合做一件事</b>：<b>捞网</b>拿走一张网的 3 条鱼；<b>收购</b>传送带或后备箱里的装备；<b>预留</b>一件装备放进后备箱（最多 2 件），顺手拿 1 条鱼；或者付鱼<b>讨伐头目</b>。</li>
       <li><b>装备</b>永久算 1 条鱼（手柄上的 +N），装备越多买东西越便宜。装备和头目都带分数，头目越早打分越高。</li>
       <li><b>传送带</b>每次有人行动就转一格。最后 3 格是清仓特价（少付 1 条），转过头就退回商会。</li>
-      <li><b>${esc(N.egg || '金蛋')}</b>能当任何一种鱼用，但 3 回合没用掉会孵化成一条鲑鱼。手里最多 ${G.HAND} 条鱼。</li>
+      <li><b>${esc(N.egg || '金蛋')}</b>能当任何一种鱼用，但 3 回合没用掉会孵化成随机一条鱼。手里最多 ${G.HAND} 条鱼。</li>
       <li><b>一波</b>：有人到 ${G.WIN} 分，或打倒${esc((G.BOSS_NAME || {}).king || '鲑鱼之王')}（横纲、辰龙、巨颚每波轮一只，有人到 ${G.KING_AT} 分才出现），打完这一轮就收工。一共 ${G.WAVES} 波，累计分最高的赢。</li>
       <li>每波的先手，第一轮只能捞网。</li>
     </ul><p class="center"><a href="https://github.com/rios-kitchen/grizz-black-market#规则" target="_blank" rel="noopener">完整规则说明</a></p>`;
