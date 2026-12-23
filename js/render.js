@@ -109,6 +109,12 @@
     if (!l.short) return `<span class="ok-t">买得起</span>，缺 ${list} 用 ${fish('egg', 28)}金蛋 ${l.egg} 个补上`;
     return `还缺 ${list}${l.egg ? `，${fish('egg', 28)}金蛋能补 ${l.egg} 个，还差 <b class="bad-t">${l.short}</b> 条` : ''}`;
   }
+  // 开局前的等待页：怎么看主屏幕（主屏幕大厅和手机等待页共用）；share 是第 1 条的说明，extra 接在观战屏后面
+  function watchWays(share, extra) {
+    return `<h3>怎么看主屏幕</h3><ol class="ways"><li><b>共享屏幕</b>${share}</li>
+      <li><b>观战屏</b>在电脑、平板、电视或另一台手机上打开，<span class="nw">只看不玩</span>${extra || ''}</li>
+      <li><b>手机上的「全场」</b>开局后点手机右上角的「全场」</li></ol>`;
+  }
   // ---------- 装备卡 ----------
   // card: {id, kind, pts, name, img, special, cost|price, sale}；p 传入时按此人的折扣显示实际要付的数
   function card(c, opts) {
@@ -194,5 +200,5 @@
     </ul><p class="center"><a href="https://github.com/rios-kitchen/grizz-black-market#规则" target="_blank" rel="noopener">完整规则说明</a></p>`;
   }
 
-  root.Board = { esc, avatar, abbr, icon, fish, cost, card, net, boss, belt, short, lack, lackText, slip, rules, logLine };
+  root.Board = { esc, avatar, abbr, icon, fish, cost, card, net, boss, belt, short, lack, lackText, watchWays, slip, rules, logLine };
 })(window);

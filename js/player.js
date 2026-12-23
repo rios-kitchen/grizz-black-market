@@ -126,7 +126,7 @@
   function placeAct() {
     requestAnimationFrame(() => {
       const bar = document.querySelector('#game .actbar'), el = $('actToast');
-      if (!bar) { el.style.bottom = '10px'; el.style.minHeight = ''; return; }
+      if (!bar) { el.style.bottom = '12px'; el.style.minHeight = ''; return; }
       const r = bar.getBoundingClientRect();
       // 离屏幕底边至少留 12px：贴底的话，iPhone 的 Safari 会把整条工具栏染成提示的颜色
       const gap = Math.max(0, window.innerHeight - r.bottom), lift = Math.max(0, 12 - gap);
@@ -148,6 +148,7 @@
       <div class="row"><button class="ghost" data-ctl="addBot" ${n >= 6 ? 'disabled' : ''}>加电脑玩家</button><button class="ghost" data-ctl="removeBot" ${v.players.some(q => q.bot) ? '' : 'disabled'}>减电脑玩家</button></div>
       <button class="primary" data-ctl="start" ${n >= 2 ? '' : 'disabled'} style="width:100%;font-size:22px">开张收鱼</button>
       <button class="ghost" data-rules style="width:100%">怎么玩</button>
+      ${phoneWays()}
       <p class="muted tip">2–6 人开局，人不够可以加电脑玩家。${watchers ? `正在观战：${watchers} 个屏幕。` : ''}<br>你的手机就是房间：对局中别锁屏，也别切到别的应用太久，不然大家可能会断线。</p>
       ${msg ? `<p class="muted">${esc(msg)}</p>` : ''}</div>`;
   }
@@ -176,11 +177,17 @@
       <p class="muted tip">想在电脑、平板、电视或另一台手机上看主屏幕的画面，打开这个链接（只看不玩）：</p>
       <div class="share-link"><input readonly value="${esc(watch)}"><button class="ghost" data-copy="${esc(watch)}">复制</button></div>`;
     if (window.QRCode) { new QRCode($('shareQr'), { text: join, width: 200, height: 200 }); } else $('shareQr').classList.add('hidden');
-    $('shareBody').querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy, b));
+    bindCopy($('shareBody'));
     if ($('shareNative')) $('shareNative').onclick = () => navigator.share({ title: T.title, text: `来玩${T.title}！房间码 ${roomCode}`, url: join }).catch(() => {});
     $('shareJoin').onclick = (e) => e.target.select();
     $('share').classList.remove('hidden');
   }
+  // 等待页里的「怎么看主屏幕」。观战屏只给复制：在这台手机上打开会离开手柄
+  function phoneWays() {
+    const url = roomCode ? pageUrl('watch.html') : '';
+    return `<div class="phone-ways">${B.watchWays('主机用电脑开房间时，可以在 Discord 等语音通话里共享主屏幕', url ? `<span class="share-link"><input readonly aria-label="观战屏链接" value="${esc(url)}"><button class="ghost" data-copy="${esc(url)}">复制</button></span>` : '')}</div>`;
+  }
+  function bindCopy(el) { el.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy, b)); }
   function copy(text, btn) {
     const done = () => { btn.textContent = '已复制'; setTimeout(() => { btn.textContent = '复制'; }, 1500); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallback());
@@ -192,7 +199,7 @@
 
   // ---------- 全场面板 ----------
   // 「怎么玩」：扫码进来的朋友不会经过首页，手柄上随时能看规则
-  function openRules() { $('rulesBody').innerHTML = B.rules(G); $('rules').classList.remove('hidden'); }
+  function openRules() { closeSheet(); $('rulesBody').innerHTML = B.rules(G); $('rules').classList.remove('hidden'); }
   $('rulesClose').onclick = () => $('rules').classList.add('hidden');
   $('rules').onclick = (e) => { if (e.target === $('rules')) $('rules').classList.add('hidden'); };
   document.addEventListener('click', (e) => { if (e.target.closest('[data-rules]')) openRules(); });
@@ -216,7 +223,7 @@
       $('sheetTitle').textContent = `全场 · 第 ${v.wave}/${v.waves} 波 · ${v.lastRound ? '最后一轮' : `第 ${v.round} 轮`}`;
       body = `<p class="muted tip">${Screen.legend()}</p><div class="plist">${v.players.map(p => Screen.scoreRow(p, v, (id) => online.has(id))).join('')}</div>` +
         `<h3>行动记录</h3><div class="logbox">${Screen.logHtml(v)}</div>` +
-        (HOST ? `<div class="row host-tools"><button class="ghost" data-share>分享房间</button><button class="ghost" data-quit>结束本局</button></div>` : '');
+        `${HOST ? '<div class="row host-tools"><button class="ghost" data-share>分享房间</button><button class="ghost" data-quit>结束本局</button></div>' : ''}<div class="row host-tools"><button class="ghost" data-rules>怎么玩</button></div>`;
     } else if (v.phase === 'waveEnd' || v.phase === 'end') {
       $('sheetTitle').textContent = '所有人的小票';
       body = `<div class="sheet-end">${Screen.endHtml(v)}</div>`;
@@ -244,11 +251,11 @@
     if (!view) return;
     renderSheet();
     const p = myself();
-    if (view.phase === 'lobby' && HOST) { root.innerHTML = hostLobby(); bindHost(root); return; }
+    if (view.phase === 'lobby' && HOST) { root.innerHTML = hostLobby(); bindHost(root); bindCopy(root); return; }
     if (view.phase === 'lobby') {
-      root.innerHTML = `<div class="card center"><div class="logo" style="font-size:30px">${esc(T.title)}</div><p><span class="sticker">已报名</span></p><p>等主机开张……</p><p><button class="ghost" data-rules>先看看怎么玩</button></p>
-        <div class="plist">${view.players.map(q => `<div class="prow">${B.avatar(q.kind, q.color, 40, q.name)}<span class="nm">${esc(q.name)}${q.id === me ? '（你）' : ''}</span>${q.bot ? '<span class="tag wait">电脑</span>' : ''}</div>`).join('')}</div></div>`;
-      return;
+      root.innerHTML = `<div class="card center"><div class="logo" style="font-size:30px">${esc(T.title)}</div><p><span class="sticker">已会合</span></p><p>等主机开张……</p><p><button class="ghost" data-rules>先看看怎么玩</button></p>
+        <div class="plist">${view.players.map(q => `<div class="prow">${B.avatar(q.kind, q.color, 40, q.name)}<span class="nm">${esc(q.name)}${q.id === me ? '（你）' : ''}</span>${q.bot ? '<span class="tag wait">电脑</span>' : ''}</div>`).join('')}</div>${phoneWays()}</div>`;
+      bindCopy(root); return;
     }
     if (view.phase === 'waveEnd') {
       const r = view.waveResult, row = r.rows.findIndex(x => x.id === me);
@@ -333,10 +340,12 @@
   }
 
   // 底部固定的操作条：预览选中的东西、缺哪种鱼；轮到自己时才能执行（没轮到也能先预览）
+  // 没选东西时的说明只在第 1 波第 1 轮显示，之后收起，把地方让给列表（「怎么玩」在「全场」里也有）
   function actionBar(p, o) {
+    if (!sel && !msg && !(view.wave === 1 && view.round === 1)) return '';
     const wait = !o;
     const dis = (ok) => (ok && !wait ? '' : 'disabled');
-    let head = wait ? '还没轮到你，可以先点东西看看缺什么' : view.firstMove ? '你是这一波的先手：第一轮只能捞网' : '点一件装备、一张渔网或一只头目', detail = '', btns = '';
+    let head = wait ? '还没轮到你，可以先点东西看看缺什么' : view.firstMove ? '你是这一波的先手：第一轮只能捞网' : '<span class="nw">点一件装备、</span><span class="nw">一张渔网</span><span class="nw">或一只头目</span>', detail = '', btns = '';
     if (sel) {
       if (sel.type === 'net') { const n = view.nets[sel.i]; head = `渔网 ${sel.i + 1}`; detail = `拿走 ${n.map(f => B.fish(f, 30) + esc(G.FISH_NAME[f])).join('、')}`; btns = `<button class="primary" data-go="net" ${dis(true)}>捞网</button>`; }
       if (sel.type === 'belt') {
@@ -356,7 +365,7 @@
       if (sel.type === 'boss') { const b = view.bosses[sel.i]; head = `${esc(b.name)} · <span class="pts-num" data-n="+${b.next}">+${b.next}</span> 分`; detail = b.by.includes(me) ? '你已经打过这只了' : B.lackText(p, b.cost) + (b.after != null ? `<br><small class="muted">这一轮已经有人打过，这一轮打还是 +${b.next}，下一轮降到 +${b.after}</small>` : ''); btns = `<button class="primary" data-go="boss" ${dis(o && o.bosses.includes(sel.i))}>讨伐</button>`; }
       if (sel.type === 'king') { head = `${esc(view.king.name)} · <span class="pts-num" data-n="+${view.king.pts}">+${view.king.pts}</span> 分`; detail = B.lackText(p, view.king.cost) + '<br><small class="muted">打倒后这一轮打完，这一波就结束</small>'; btns = `<button class="primary" data-go="king" ${dis(o && o.king)}>讨伐</button>`; }
     }
-    return `<div class="actbar"><div class="ab-head"><span class="ab-txt">${msg ? esc(msg) : head}</span>${!sel && !msg ? '<button class="ab-rules" data-rules>怎么玩</button>' : ''}</div>${detail ? `<div class="ab-detail">${detail}</div>` : ''}<div class="row">${btns}</div></div>`;
+    return `<div class="actbar"><div class="ab-head"><span class="ab-txt">${msg ? esc(msg) : head}</span>${!sel && !msg ? '<button class="ab-rules" data-rules>怎么玩</button>' : ''}</div>${detail ? `<div class="ab-detail">${detail}</div>` : ''}${btns ? `<div class="row">${btns}</div>` : ''}</div>`;
   }
   // 从「还缺」跳到渔网时的提示：哪几张网里有这种鱼
   function wantTip() {

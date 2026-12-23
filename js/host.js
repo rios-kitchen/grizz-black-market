@@ -50,7 +50,8 @@
     if (room.code && qrFor !== room.code && window.QRCode) { $('qr').innerHTML = ''; new QRCode($('qr'), { text: joinUrl(), width: 230, height: 230 }); qrFor = room.code; }
     if (!window.QRCode) $('qr').classList.add('hidden');
     const watchers = room.watchers();
-    $('lWatch').innerHTML = room.code ? `不方便共享屏幕？其他人在电脑或平板上打开观战屏，就能看到这块主屏幕：<br><a href="${esc(joinUrl('watch.html'))}" target="_blank">${esc(joinUrl('watch.html'))}</a>${watchers ? `<br>正在观战：${watchers} 个屏幕` : ''}` : '';
+    $('lWatch').innerHTML = room.code ? `观战屏链接：<br><a href="${esc(joinUrl('watch.html'))}" target="_blank">${esc(joinUrl('watch.html'))}</a>${watchers ? `<br>正在观战：${watchers} 个屏幕` : ''}` : '';
+    if (!$('lWays').innerHTML) $('lWays').innerHTML = B.watchWays('在 Discord 等语音通话里共享这个标签页', '，链接在左下角');
     $('lCount').textContent = room.state.players.length;
     $('lPlayers').innerHTML = room.state.players.map(prowLobby).join('') || '<div class="muted">等人加入……一个人玩就点「我也要玩」，再加几个电脑玩家。</div>';
     $('btnStart').disabled = room.state.players.length < 2;

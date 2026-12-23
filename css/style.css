@@ -798,3 +798,16 @@ p, li, .li-sub, .logbox div, .card { text-wrap: pretty; }
   .market .side:has(.srow:nth-child(5)) .s-disc { margin-top: 8px; }
   .market .side:has(.srow:nth-child(5)) .side-head { margin-bottom: 8px; }
 }
+/* 等待页：怎么看主屏幕 */
+.qr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
+.qr-row .qr { flex: none; }
+.qr-row .watch-tip { flex: 1 1 200px; margin: 8px 0; word-break: normal; }
+.ways { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: way; display: grid; gap: 8px; text-align: left; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.ways li { counter-increment: way; position: relative; padding-left: 32px; }
+.ways li::before { content: counter(way); position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; background: var(--yellow); color: var(--line); border: 2px solid var(--line); display: grid; place-items: center; font-family: var(--num); font-size: 12px; }
+.ways b { display: block; color: var(--text); font-size: 16px; }
+.phone-ways { text-align: left; margin-top: 16px; }
+.phone-ways .share-link { margin-top: 8px; }
+.phone-ways .share-link button { min-height: 44px; }
+.qr-row .watch-tip h3 { color: var(--text); margin-top: 0; }
+#game .prow .nm { text-align: left; }
