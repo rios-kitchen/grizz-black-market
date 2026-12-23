@@ -143,13 +143,13 @@
       <p class="center"><span class="sticker">你是房主</span></p>
       <div class="center"><small class="muted">房间码</small><div class="code">${esc(roomCode)}</div></div>
       <button class="primary share-btn" data-share>分享房间</button>
-      <h3>已加入 <span class="num">${n}</span>/6 人</h3>
+      <h3>已加入 <span class="num">${n}</span>/${G.MAX} 人</h3>
       <div class="plist">${v.players.map(q => `<div class="prow">${B.avatar(q.kind, q.color, 40, q.name)}<span class="nm">${esc(q.name)}${q.id === me ? '（你）' : ''}</span>${tag(q)}</div>`).join('')}</div>
-      <div class="row"><button class="ghost" data-ctl="addBot" ${n >= 6 ? 'disabled' : ''}>加电脑玩家</button><button class="ghost" data-ctl="removeBot" ${v.players.some(q => q.bot) ? '' : 'disabled'}>减电脑玩家</button></div>
+      <div class="row"><button class="ghost" data-ctl="addBot" ${n >= G.MAX ? 'disabled' : ''}>加电脑玩家</button><button class="ghost" data-ctl="removeBot" ${v.players.some(q => q.bot) ? '' : 'disabled'}>减电脑玩家</button></div>
       <button class="primary" data-ctl="start" ${n >= 2 ? '' : 'disabled'} style="width:100%;font-size:22px">开张收鱼</button>
       <button class="ghost" data-rules style="width:100%">怎么玩</button>
       ${phoneWays()}
-      <p class="muted tip">2–6 人开局，人不够可以加电脑玩家。${watchers ? `正在观战：${watchers} 个屏幕。` : ''}<br>你的手机就是房间：对局中别锁屏，也别切到别的应用太久，不然大家可能会断线。</p>
+      <p class="muted tip">2–8 人开局，建议 2–4 人。人不够可以加电脑玩家。${watchers ? `正在观战：${watchers} 个屏幕。` : ''}<br>你的手机就是房间：对局中别锁屏，也别切到别的应用太久，不然大家可能会断线。</p>
       ${msg ? `<p class="muted">${esc(msg)}</p>` : ''}</div>`;
   }
   function bindHost(el) {

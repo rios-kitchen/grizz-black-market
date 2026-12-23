@@ -811,3 +811,23 @@ p, li, .li-sub, .logbox div, .card { text-wrap: pretty; }
 .phone-ways .share-link button { min-height: 44px; }
 .qr-row .watch-tip h3 { color: var(--text); margin-top: 0; }
 #game .prow .nm { text-align: left; }
+/* 7–8 人：主屏幕记分行压紧，等待页名单排成两列 */
+@media (min-aspect-ratio: 1/1) and (min-height: 521px) {
+  .market .side:has(.srow:nth-child(7)) { gap: 12px; }
+  .market .side:has(.srow:nth-child(7)) .tip { display: none; }
+  .market .side:has(.srow:nth-child(7)) .plist { gap: 6px; }
+  .market .side:has(.srow:nth-child(7)) .side-players { flex: none; padding-top: 8px; padding-bottom: 12px; }
+  .market .side:has(.srow:nth-child(7)) .side-head { margin-bottom: 4px; }
+  .market .side:has(.srow:nth-child(7)) .srow { display: grid; padding: 0 8px 4px; border-width: 2px; }
+  .market .side:has(.srow:nth-child(7)) .av-ic { width: 24px; height: 24px; }
+  .market .side:has(.srow:nth-child(7)) .s-head .nm { font-size: 16px; line-height: 1.2; }
+  .market .side:has(.srow:nth-child(7)) .s-pts { font-size: 22px; }
+  .market .side:has(.srow:nth-child(7)) .s-head { min-height: 26px; }
+  .market .side:has(.srow:nth-child(7)) .s-head { gap: 6px; }
+  .market .side:has(.srow:nth-child(7)) .s-tot { display: inline-block; margin-left: 4px; font-size: 12px; white-space: nowrap; } /* 累计和后备箱跟名字同一行，名字太长才折行 */
+  .market .side:has(.srow:nth-child(7)) .s-ptsw { margin: 0 40px 0 0; align-self: center; } /* 让开右下角的金蛋倒计时 */
+  .market .side:has(.srow:nth-child(7)) .s-disc { margin-top: 0; gap: 0; }
+  .market .side:has(.srow:nth-child(7)) .s-disc .dc > .fish { width: 18px; height: 18px; }
+  .market .side:has(.srow:nth-child(7)) .logbox { min-height: 104px; }
+}
+@media (min-width: 900px) { #lPlayers:has(.prow:nth-child(7)) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; } }

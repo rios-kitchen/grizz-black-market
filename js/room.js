@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const G = root.Grizz;
-  const BOT_NAMES = ['小姬', '一号', '二号', '三号', '曼曼', '鬼福'];
+  const BOT_NAMES = ['小姬', '一号', '二号', '三号', '四号', '五号', '曼曼', '鬼福'];
   const BOT_DELAY = 2600; // 电脑玩家想一会儿再动，大家来得及看清上一步
   const WATCH_DELAY = 5600; // 全是电脑、真人只在看：等黄色提示框显示满 5 秒（screen.js 的 REPORT_MS）收起后再动
   const SELF = 'self';    // 房主本机手柄的连接 id
@@ -40,7 +40,7 @@
         const known = state.players.find(p => p.id === m.cid);
         if (known && state.phase === 'lobby') known.kind = kind;
         if (state.phase === 'lobby' && !known) {
-          if (state.players.length >= 6) send(id, { t: 'error', text: '人满了（最多 6 人）' });
+          if (state.players.length >= G.MAX) send(id, { t: 'error', text: `人满了（最多 ${G.MAX} 人）` });
           else G.addPlayer(state, m.cid, uniqueName(name), kind);
         }
         update();
@@ -82,7 +82,7 @@
 
     // ---------- 房间操作 ----------
     function addBot() {
-      if (state.phase !== 'lobby' || state.players.length >= 6) return;
+      if (state.phase !== 'lobby' || state.players.length >= G.MAX) return;
       const used = new Set(state.players.map(p => p.name));
       const free = BOT_NAMES.filter(n => !used.has('电脑·' + n)); // 还没上场的名字里随机挑一个，每次来的顺序都不一样
       const name = '电脑·' + (free[Math.floor(Math.random() * free.length)] || state.players.length);

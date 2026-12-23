@@ -55,7 +55,7 @@
     $('lCount').textContent = room.state.players.length;
     $('lPlayers').innerHTML = room.state.players.map(prowLobby).join('') || '<div class="muted">等人加入……一个人玩就点「我也要玩」，再加几个电脑玩家。</div>';
     $('btnStart').disabled = room.state.players.length < 2;
-    $('btnBot').disabled = room.state.players.length >= 6;
+    $('btnBot').disabled = room.state.players.length >= G.MAX;
     $('btnBotDel').disabled = !room.state.players.some(p => p.bot);
     renderNet();
   }

@@ -3,7 +3,7 @@
 const G = require('../js/game.js');
 const N = +process.argv[2] || 300;
 let fail = 0;
-for (let n = 2; n <= 6; n++) {
+for (let n = 2; n <= G.MAX; n++) {
   const st = { hatch: 0, rounds: 0, top: 0, low: 0, king: 0, waves: 0, stuck: 0, turns: 0, seat: Array(n).fill(0) };
   for (let g = 0; g < N; g++) {
     const s = G.createGame({ seed: 1000 * n + g + 1 });

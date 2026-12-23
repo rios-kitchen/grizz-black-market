@@ -1,6 +1,6 @@
 /* 熊先生黑市 — 规则引擎（浏览器和 node 都能用）
  *
- * 原创规则，2–6 人，轮流行动：
+ * 原创规则，2–8 人，轮流行动：
  * - 鱼有 4 种（小鲑鱼、蝙蝠鱼、大胖鱼、炸弹鱼），金蛋是万能鱼。鱼都装在鱼袋里。
  * - 金蛋放久了会孵化：拿到它的那回合算第 1 回合，第 3 回合结束时还没用，就变成鱼袋里随机一条鱼（金蛋回鱼袋）。
  * - 场上有几张渔网，每张网里 3 条鱼。
@@ -21,13 +21,14 @@
  * - 先后顺序：第 1 波随机。之后每波开工前，还没当过先手的人里累计分最低的先手，
  *   其余的人按累计分从低到高排（同分按上一波的先后）。
  * - 每波的先手第一轮不能预留，只能捞网。
- * - 4 人局：第 1、2 波除先手外每人开工拿 1 条随机鱼，第 3 波第 3、4 个行动的人各拿 1 条。 */
+ * - 4 人局：第 1、2 波除先手外每人开工拿 1 条随机鱼，第 3 波第 3、4 个行动的人各拿 1 条。
+ * - 鱼袋里每种鱼 5 + 人数条；5–6 人局再多 1 条，7–8 人局再多 2 条。 */
 (function (root) {
   'use strict';
   const SKIN = root.SKIN || {};
   const NAMES = Object.assign({}, SKIN.names || {});
   const TEXT = Object.assign({
-    title: '熊先生黑市', subtitle: 'GRIZZ BLACK MARKET · 2–6 人交易桌游', company: '熊先生商会', boss: '熊先生', currency: '熊先生点数',
+    title: '熊先生黑市', subtitle: 'GRIZZ BLACK MARKET · 2–8 人交易桌游', company: '熊先生商会', boss: '熊先生', currency: '熊先生点数',
   }, SKIN.text || {});
 
   // ---------- 基础数据 ----------
@@ -36,7 +37,9 @@
   // 装备名换行时不拆开尾巴：「伞·乙」「V 改装」这类后缀和前一个字粘在一起，避免最后一行只剩一两个字
   const glue = (n) => n.replace(/\s*·\s*/g, '\u2060·\u2060').replace(/ (?=\S{1,3}$)/, '\u00a0');
   const FISH_COLOR = { small: '#33d6ff', bat: '#c8f53d', cohock: '#ff8a2b', steel: '#ff2e63', egg: '#ffd43b' };
-  const BELT = 8, SALE_FROM = 5, COOLER = 2, HAND = 10, NET_SIZE = 3, WIN = 16, KING_AT = 12, WAVES = 3, HATCH = 3;
+  const BELT = 8, SALE_FROM = 5, COOLER = 2, HAND = 10, NET_SIZE = 3, WIN = 16, KING_AT = 12, WAVES = 3, HATCH = 3, MAX = 8;
+  // 人多时每种鱼多放几条，免得鱼都攥在手里、渔网空了没人能动（模拟：不加时 8 人局约千分之一会卡死）
+  const EXTRA_FISH = { 5: 1, 6: 1, 7: 2, 8: 2 };
   // 后手补偿：每波一行，按行动顺序开工时各拿几条随机鱼（模拟出来只有 4 人局需要）
   const HEADSTART = { 4: [[0, 1, 1, 1], [0, 1, 1, 1], [0, 0, 1, 1]] };
   const KINDS = ['squid', 'octo'];
@@ -106,7 +109,7 @@
     return free.length ? free[Math.floor(Math.random() * free.length)] : `hsl(${Math.floor(Math.random() * 360)},75%,55%)`;
   }
   function addPlayer(s, id, name, kind, color, bot) {
-    if (s.phase !== 'lobby' || s.players.length >= 6 || s.players.some(p => p.id === id)) return null;
+    if (s.phase !== 'lobby' || s.players.length >= MAX || s.players.some(p => p.id === id)) return null;
     const taken = color && s.players.some(p => p.color === color);
     const p = { id, name: name || ('打工仔' + (s.players.length + 1)), kind: KINDS.includes(kind) ? kind : 'squid', color: color && !taken ? color : randomColor(s), bot: !!bot };
     s.players.push(p);
@@ -117,7 +120,7 @@
   // 开一场（3 波）：第 1 波随机先手，座位顺序不变
   function startGame(s) {
     const n = s.players.length;
-    if (n < 2 || n > 6) return false;
+    if (n < 2 || n > MAX) return false;
     s.players.forEach(p => { p.total = 0; p.waves = []; p.gearTotal = 0; p.bossKills = 0; p.kingKills = 0; p.led = false; });
     const k = Math.floor(rng(s) * n);
     s.players = s.players.slice(k).concat(s.players.slice(0, k));
@@ -140,7 +143,7 @@
   }
   function setupWave(s) {
     const n = s.players.length;
-    const per = 5 + n;
+    const per = 5 + n + (EXTRA_FISH[n] || 0);
     s.bag = [];
     FISH.forEach(f => { for (let i = 0; i < per; i++) s.bag.push(f); });
     for (let i = 0; i < 2 + n; i++) s.bag.push('egg');
@@ -460,7 +463,7 @@
     return v;
   }
 
-  const api = { FISH, FISH_NAME, FISH_COLOR, BELT, SALE_FROM, COOLER, HAND, WIN, KING_AT, KINDS, TEXT, BOSS_NAME, BOSS_REWARD,
+  const api = { FISH, FISH_NAME, FISH_COLOR, BELT, SALE_FROM, COOLER, HAND, WIN, KING_AT, MAX, KINDS, TEXT, BOSS_NAME, BOSS_REWARD,
     WAVES, HATCH, HEADSTART, createGame, addPlayer, removePlayer, startGame, nextWave, options, act, botMove, viewFor, payPlan, priceAt, discounts, fishCount, shortfall, buildCards };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Grizz = api;
